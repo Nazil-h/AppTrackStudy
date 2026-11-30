@@ -19,10 +19,11 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.rememberNavController
 import com.apptrackstudy.ui.theme.AppTrackStudyTheme
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.StudyTokens
 
 /**
  * Bottom Navigation Bar dengan 4 tab (Beranda, Peta Belajar, Tugas, Profil).
- * Menggunakan pill indicator M3, ikon filled/outline konsisten, dan border pemisah halus.
  */
 @Composable
 fun BottomNavBar(
@@ -32,8 +33,8 @@ fun BottomNavBar(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-            thickness = 0.75.dp
+            color = LocalStudyColors.current.hairline,
+            thickness = StudyTokens.HairlineThickness
         )
         NavigationBar(
             containerColor = MaterialTheme.colorScheme.surface,
@@ -59,21 +60,21 @@ fun BottomNavBar(
                         Icon(
                             imageVector = if (isSelected) screen.selectedIcon else screen.icon,
                             contentDescription = screen.title,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     },
                     label = {
                         Text(
                             text = screen.title,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
                         selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        unselectedIconColor = LocalStudyColors.current.mutedText,
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )

@@ -14,26 +14,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import com.apptrackstudy.ui.theme.SubjectColors
 import kotlin.random.Random
 
-private val ConfettiColors = listOf(
-    Color(0xFFFFD700), // Gold
-    Color(0xFF10B981), // Emerald
-    Color(0xFF6366F1), // Indigo
-    Color(0xFFF43F5E), // Rose
-    Color(0xFF06B6D4), // Cyan
-    Color(0xFFFF7A59), // Coral
-    Color(0xFF8B5CF6), // Violet
-    Color(0xFFFBBF24)  // Amber
-)
+private val ConfettiColors = SubjectColors
 
 private enum class ParticleShape {
     RECTANGLE, CIRCLE, STRIP
 }
 
 private class ConfettiParticle(
-    val initialX: Float, // 0..1 fraction of screen width
-    val initialY: Float, // 0..1 fraction of screen height
+    val initialX: Float,
+    val initialY: Float,
     val vx: Float,
     val vy: Float,
     val gravity: Float,
@@ -46,14 +38,14 @@ private class ConfettiParticle(
 )
 
 /**
- * Efek partikel konfeti halus berbasis Canvas Compose.
- * Menyembur dan melayang dengan rotasi & efek gravitasi saat perayaan 100%.
+ * Efek partikel konfeti berbasis Canvas Compose dengan palet warna hangat yang selaras.
+ * Progress dibaca langsung di dalam Canvas draw scope agar tidak memicu rekomposisi tiap frame.
  */
 @Composable
 fun ConfettiEffect(
     modifier: Modifier = Modifier,
-    durationMillis: Int = 3500,
-    particleCount: Int = 75,
+    durationMillis: Int = 3200,
+    particleCount: Int = 60,
     onAnimationEnd: (() -> Unit)? = null
 ) {
     val progress = remember { Animatable(0f) }
@@ -64,14 +56,14 @@ fun ConfettiEffect(
             ConfettiParticle(
                 initialX = if (startFromCenter) Random.nextFloat() * 0.4f + 0.3f else Random.nextFloat(),
                 initialY = if (startFromCenter) Random.nextFloat() * 0.2f + 0.15f else Random.nextFloat() * 0.15f,
-                vx = (Random.nextFloat() - 0.5f) * 700f,
-                vy = -Random.nextFloat() * 450f - 150f,
-                gravity = Random.nextFloat() * 350f + 650f,
-                size = Random.nextFloat() * 12f + 14f,
+                vx = (Random.nextFloat() - 0.5f) * 650f,
+                vy = -Random.nextFloat() * 420f - 140f,
+                gravity = Random.nextFloat() * 320f + 620f,
+                size = Random.nextFloat() * 10f + 12f,
                 aspectRatio = if (Random.nextBoolean()) 0.4f else 0.85f,
                 color = ConfettiColors.random(),
                 shape = ParticleShape.entries.random(),
-                rotationSpeed = (Random.nextFloat() - 0.5f) * 720f,
+                rotationSpeed = (Random.nextFloat() - 0.5f) * 640f,
                 wobbleSpeed = Random.nextFloat() * 8f + 4f
             )
         }
@@ -88,24 +80,22 @@ fun ConfettiEffect(
         onAnimationEnd?.invoke()
     }
 
-    val currentProgress = progress.value
-    // Efek memudar menjelang akhir animasi
-    val alpha = if (currentProgress > 0.75f) {
-        ((1f - currentProgress) / 0.25f).coerceIn(0f, 1f)
-    } else {
-        1f
-    }
-
     Canvas(modifier = modifier.fillMaxSize()) {
+        val currentProgress = progress.value
+        val alpha = if (currentProgress > 0.75f) {
+            ((1f - currentProgress) / 0.25f).coerceIn(0f, 1f)
+        } else {
+            1f
+        }
+
         val width = size.width
         val height = size.height
         val t = currentProgress * (durationMillis / 1000f)
 
         particles.forEach { p ->
-            val x = (p.initialX * width) + (p.vx * t) + (kotlin.math.sin(t * p.wobbleSpeed) * 35f)
+            val x = (p.initialX * width) + (p.vx * t) + (kotlin.math.sin(t * p.wobbleSpeed) * 30f)
             val y = (p.initialY * height) + (p.vy * t) + (0.5f * p.gravity * t * t)
 
-            // Render hanya jika masih berada dalam area layar
             if (y in -50f..(height + 50f) && x in -50f..(width + 50f)) {
                 val currentRotation = p.rotationSpeed * t
                 val particleColor = p.color.copy(alpha = alpha)
@@ -150,7 +140,7 @@ private fun DrawScope.drawParticle(
         }
         ParticleShape.STRIP -> {
             val width = size * 0.35f
-            val height = size * 1.5f
+            val height = size * 1.4f
             drawRoundRect(
                 color = color,
                 topLeft = Offset(center.x - width / 2, center.y - height / 2),

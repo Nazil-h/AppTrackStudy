@@ -6,6 +6,7 @@ import com.apptrackstudy.domain.model.Assignment
 import com.apptrackstudy.domain.model.AssignmentGroup
 import com.apptrackstudy.domain.repository.AssignmentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -13,10 +14,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.Calendar
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 data class AssignmentUiState(
@@ -55,6 +58,7 @@ class AssignmentViewModel @Inject constructor(
                 isLoading = false
             )
         }
+        .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -104,7 +108,7 @@ class AssignmentViewModel @Inject constructor(
         viewModelScope.launch {
             assignmentRepository.setAssignmentDone(assignment.id, isDone)
             if (isDone) {
-                _eventFlow.emit(AssignmentEvent.ShowSnackbar("Tugas '${assignment.title}' selesai! 🎉 (+15 XP jika tepat waktu)"))
+                _eventFlow.emit(AssignmentEvent.ShowSnackbar("Tugas '${assignment.title}' selesai (+15 XP jika tepat waktu)"))
             }
         }
     }
@@ -130,24 +134,13 @@ class AssignmentViewModel @Inject constructor(
 
     companion object {
         fun groupAssignments(assignments: List<Assignment>): Map<AssignmentGroup, List<Assignment>> {
+            if (assignments.isEmpty()) return emptyMap()
+
             val now = System.currentTimeMillis()
-
-            val todayStart = Calendar.getInstance().apply {
-                timeInMillis = now
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-
-            val todayEnd = Calendar.getInstance().apply {
-                timeInMillis = now
-                set(Calendar.HOUR_OF_DAY, 23)
-                set(Calendar.MINUTE, 59)
-                set(Calendar.SECOND, 59)
-                set(Calendar.MILLISECOND, 999)
-            }.timeInMillis
-
+            val zone = ZoneId.systemDefault()
+            val today = LocalDate.now(zone)
+            val todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
+            val todayEnd = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1L
             val weekEnd = todayEnd + (6 * 24 * 60 * 60 * 1000L)
 
             val overdueList = mutableListOf<Assignment>()
@@ -156,10 +149,17 @@ class AssignmentViewModel @Inject constructor(
             val laterList = mutableListOf<Assignment>()
             val doneList = mutableListOf<Assignment>()
 
-            // Urutkan berdasarkan deadline terdekat
-            val sorted = assignments.sortedBy { it.deadline }
+            // Lewati pengurutan jika data sudah terurut dari SQLite (ORDER BY deadline ASC)
+            var isAlreadySorted = true
+            for (i in 1 until assignments.size) {
+                if (assignments[i].deadline < assignments[i - 1].deadline) {
+                    isAlreadySorted = false
+                    break
+                }
+            }
+            val ordered = if (isAlreadySorted) assignments else assignments.sortedBy { it.deadline }
 
-            for (assignment in sorted) {
+            for (assignment in ordered) {
                 when {
                     assignment.isDone -> doneList.add(assignment)
                     assignment.deadline < now -> overdueList.add(assignment)

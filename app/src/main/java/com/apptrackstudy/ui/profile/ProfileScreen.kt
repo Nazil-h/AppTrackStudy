@@ -1,6 +1,8 @@
 package com.apptrackstudy.ui.profile
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,14 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,18 +57,15 @@ import com.apptrackstudy.ui.profile.components.StatCardsSection
 import com.apptrackstudy.ui.profile.components.ThemeSelectionDialog
 import com.apptrackstudy.ui.profile.components.UserLevelCard
 import com.apptrackstudy.ui.profile.components.WeeklyActivityChart
+import com.apptrackstudy.ui.theme.CardShape
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.StudyTokens
+import com.apptrackstudy.ui.theme.tabular
 import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
 
 /**
- * Tab 3: Profil & Pengaturan
- * Menampilkan:
- * 1. Header Profil (Avatar inisial & Edit Nama)
- * 2. Kartu Level & XP (10 XP/task, 5 XP/menit fokus)
- * 3. Statistik Belajar Utama (Materi, Selesai, Streak)
- * 4. Grafik Batang Aktivitas 7 Hari Terakhir (Canvas Compose murni)
- * 5. Koleksi Badge Pencapaian
- * 6. Pengaturan: Mode Tema, Notifikasi Pengingat + Jam, Reset Data, Tentang Aplikasi
+ * Tab 4: Profil & Pengaturan
  */
 @Composable
 fun ProfileScreen(
@@ -77,6 +74,7 @@ fun ProfileScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val studyColors = LocalStudyColors.current
 
     LaunchedEffect(Unit) {
         viewModel.snackbarMessages.collectLatest { message ->
@@ -86,11 +84,12 @@ fun ProfileScreen(
 
     Scaffold(
         topBar = {
-            JejakIlmuTopAppBar(title = "Profil & Pengaturan")
+            JejakIlmuTopAppBar(title = "Profil")
         },
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
         },
+        containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
         Box(
@@ -106,155 +105,148 @@ fun ProfileScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                    contentPadding = PaddingValues(StudyTokens.Space16),
+                    verticalArrangement = Arrangement.spacedBy(StudyTokens.Space16)
                 ) {
-                    // 1. Header Profil (Avatar inisial & Nama)
-                    item {
+                    item(key = "profile_header", contentType = "profile_header") {
                         ProfileHeader(
                             userName = uiState.userName,
                             onEditNameClick = { viewModel.showEditNameDialog() }
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
                     }
 
-                    // 2. Kartu Level & XP Mahasiswa (Fitur 4)
-                    item {
+                    item(key = "user_level", contentType = "user_level") {
                         UserLevelCard(userLevel = uiState.userLevel)
-                        Spacer(modifier = Modifier.height(16.dp))
                     }
 
-                    // 3. Kartu Statistik Belajar
-                    item {
+                    item(key = "stat_cards", contentType = "stat_cards") {
                         StatCardsSection(
                             stats = uiState.stats,
                             onTimeAssignments = uiState.onTimeAssignments
                         )
-                        Spacer(modifier = Modifier.height(20.dp))
                     }
 
-                    // 4. Grafik Batang Aktivitas 7 Hari Terakhir (Fitur 5)
-                    item {
+                    item(key = "weekly_chart", contentType = "weekly_chart") {
                         WeeklyActivityChart(activities = uiState.weeklyActivities)
-                        Spacer(modifier = Modifier.height(20.dp))
                     }
 
-                    // 5. Koleksi Badge Pencapaian (Fitur 4)
-                    item {
+                    item(key = "badge_grid", contentType = "badge_grid") {
                         BadgeGridSection(badges = uiState.userLevel.badges)
-                        Spacer(modifier = Modifier.height(24.dp))
                     }
 
-                    // 6. Bagian Pengaturan Aplikasi (Fitur 6 & Sistem)
-                    item {
+                    item(key = "settings_section", contentType = "settings_section") {
                         Text(
                             text = "Pengaturan",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.padding(bottom = StudyTokens.Space8)
                         )
 
                         val themeLabel = when (uiState.themeMode) {
-                            UserPreferencesRepository.THEME_LIGHT -> "Mode Terang"
-                            UserPreferencesRepository.THEME_DARK -> "Mode Gelap"
-                            else -> "Ikuti Sistem"
+                            UserPreferencesRepository.THEME_LIGHT -> "Mode terang"
+                            UserPreferencesRepository.THEME_DARK -> "Mode gelap"
+                            else -> "Ikuti sistem"
                         }
 
-                        val formattedReminderTime = String.format(
-                            Locale.getDefault(),
-                            "%02d:%02d WIB",
-                            uiState.reminderHour,
-                            uiState.reminderMinute
-                        )
+                        val formattedReminderTime = remember(uiState.reminderHour, uiState.reminderMinute) {
+                            String.format(
+                                Locale.getDefault(),
+                                "%02d:%02d WIB",
+                                uiState.reminderHour,
+                                uiState.reminderMinute
+                            )
+                        }
 
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = CardShape,
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surface
                             ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                            border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                // Pilihan Tema
                                 SettingClickableItem(
-                                    icon = Icons.Default.DarkMode,
-                                    title = "Mode Tema",
+                                    icon = Icons.Outlined.DarkMode,
+                                    title = "Mode tema",
                                     subtitle = themeLabel,
                                     onClick = { viewModel.showThemeSelectionDialog() }
                                 )
 
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                    color = studyColors.hairline,
+                                    thickness = StudyTokens.HairlineThickness
                                 )
 
-                                // Toggle Pengingat Harian (WorkManager)
                                 SettingSwitchItem(
-                                    icon = Icons.Default.Notifications,
-                                    title = "Pengingat Belajar Harian",
-                                    subtitle = if (uiState.dailyReminderEnabled) "Aktif setiap $formattedReminderTime" else "Dinonaktifkan",
+                                    icon = Icons.Outlined.Notifications,
+                                    title = "Pengingat belajar harian",
+                                    subtitle = if (uiState.dailyReminderEnabled) {
+                                        "Aktif setiap $formattedReminderTime"
+                                    } else {
+                                        "Nonaktif"
+                                    },
                                     isChecked = uiState.dailyReminderEnabled,
                                     onCheckedChange = { viewModel.toggleDailyReminder(it) }
                                 )
 
-                                // Pengaturan Jam Pengingat (hanya tampil/bisa di-tap jika pengingat aktif)
                                 if (uiState.dailyReminderEnabled) {
                                     HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        color = studyColors.hairline,
+                                        thickness = StudyTokens.HairlineThickness
                                     )
 
                                     SettingClickableItem(
-                                        icon = Icons.Default.AccessTime,
-                                        title = "Jam Pengingat",
+                                        icon = Icons.Outlined.AccessTime,
+                                        title = "Jam pengingat",
                                         subtitle = formattedReminderTime,
                                         onClick = { viewModel.showReminderTimeDialog() }
                                     )
                                 }
 
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                    color = studyColors.hairline,
+                                    thickness = StudyTokens.HairlineThickness
                                 )
 
-                                // Tentang Aplikasi
                                 SettingClickableItem(
-                                    icon = Icons.Default.Info,
-                                    title = "Tentang Aplikasi",
-                                    subtitle = "Jejak Ilmu v1.0.0",
+                                    icon = Icons.Outlined.Info,
+                                    title = "Tentang aplikasi",
+                                    subtitle = "Jejak Ilmu v1.0.1",
                                     onClick = { viewModel.showAboutDialog() }
                                 )
 
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                    color = studyColors.hairline,
+                                    thickness = StudyTokens.HairlineThickness
                                 )
 
-                                // Reset Semua Data
                                 SettingClickableItem(
-                                    icon = Icons.Default.DeleteForever,
-                                    title = "Reset Semua Data",
-                                    subtitle = "Hapus seluruh mata kuliah & progress",
+                                    icon = Icons.Outlined.DeleteForever,
+                                    title = "Reset semua data",
+                                    subtitle = "Hapus seluruh mata kuliah dan progres",
                                     isDestructive = true,
                                     onClick = { viewModel.showConfirmResetDialog() }
                                 )
                             }
                         }
+                    }
 
-                        Spacer(modifier = Modifier.height(32.dp))
+                    item(key = "profile_spacer", contentType = "spacer") {
+                        Spacer(modifier = Modifier.height(StudyTokens.Space16))
                     }
                 }
             }
 
-            // --- Dialog-dialog ---
             when (uiState.activeDialog) {
                 is ProfileDialogState.EditName -> {
                     TextInputDialog(
-                        dialogTitle = "Ganti Nama Panggilan",
+                        dialogTitle = "Ganti nama panggilan",
                         initialValue = uiState.userName,
                         label = "Nama",
-                        placeholder = "Masukkan nama baru...",
+                        placeholder = "Masukkan nama baru",
                         onConfirm = { newName -> viewModel.updateUserName(newName) },
                         onDismiss = { viewModel.dismissDialog() }
                     )
@@ -281,8 +273,8 @@ fun ProfileScreen(
 
                 is ProfileDialogState.ConfirmResetData -> {
                     ConfirmDeleteDialog(
-                        title = "Reset Semua Data",
-                        message = "Apakah kamu yakin ingin mereset semua data pembelajaran? Semua mata kuliah, sub-materi, dan riwayat checklist akan dihapus secara permanen.",
+                        title = "Reset semua data",
+                        message = "Semua mata kuliah, sub-materi, tugas, dan riwayat checklist akan dihapus permanen.",
                         onConfirm = { viewModel.resetAllData() },
                         onDismiss = { viewModel.dismissDialog() }
                     )
@@ -294,7 +286,7 @@ fun ProfileScreen(
                     )
                 }
 
-                null -> { /* Tidak ada dialog */ }
+                null -> {}
             }
         }
     }
@@ -308,22 +300,23 @@ private fun SettingClickableItem(
     isDestructive: Boolean = false,
     onClick: () -> Unit
 ) {
+    val studyColors = LocalStudyColors.current
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = StudyTokens.Space16, vertical = StudyTokens.Space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
+            tint = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(StudyTokens.IconSize)
         )
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(StudyTokens.Space16))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -334,16 +327,20 @@ private fun SettingClickableItem(
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isDestructive) MaterialTheme.colorScheme.error.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodySmall.tabular(),
+                color = if (isDestructive) {
+                    MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
         }
 
         Icon(
-            imageVector = Icons.Default.ChevronRight,
+            imageVector = Icons.Outlined.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-            modifier = Modifier.size(20.dp)
+            tint = studyColors.mutedText,
+            modifier = Modifier.size(StudyTokens.IconSize)
         )
     }
 }
@@ -359,17 +356,17 @@ private fun SettingSwitchItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = StudyTokens.Space16, vertical = StudyTokens.Space8),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(StudyTokens.IconSize)
         )
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(StudyTokens.Space16))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -380,7 +377,7 @@ private fun SettingSwitchItem(
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.tabular(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -389,8 +386,8 @@ private fun SettingSwitchItem(
             checked = isChecked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary
             )
         )
     }

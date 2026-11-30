@@ -1,6 +1,6 @@
 package com.apptrackstudy.ui.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,18 +22,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.apptrackstudy.ui.theme.AppTrackStudyTheme
-import com.apptrackstudy.ui.theme.PillShape
+import com.apptrackstudy.ui.theme.ControlShape
+import com.apptrackstudy.ui.theme.InnerCardShape
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.StudyTokens
 
 /**
- * Komponen reusable untuk menampilkan keadaan kosong (empty state) yang ramah & hangat.
- * Menghadirkan ilustrasi shape berlapir lembut dan tombol pill modern.
+ * Komponen empty state tenang tanpa dekorasi berlapis.
  */
 @Composable
 fun EmptyStateView(
@@ -44,48 +45,42 @@ fun EmptyStateView(
     actionButtonText: String? = null,
     onActionClick: (() -> Unit)? = null
 ) {
+    val studyColors = LocalStudyColors.current
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 40.dp),
+            .padding(horizontal = StudyTokens.Space32, vertical = StudyTokens.Space32),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Komposisi Ilustrasi Shape Berlapis Hangat
-        Box(
-            modifier = Modifier
-                .size(104.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
-            contentAlignment = Alignment.Center
+        Surface(
+            modifier = Modifier.size(56.dp),
+            shape = InnerCardShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)),
-                contentAlignment = Alignment.Center
-            ) {
+            Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(38.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(StudyTokens.Space16))
 
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(StudyTokens.Space8))
 
         Text(
             text = description,
@@ -95,23 +90,23 @@ fun EmptyStateView(
         )
 
         if (actionButtonText != null && onActionClick != null) {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(StudyTokens.Space20))
             Button(
                 onClick = onActionClick,
-                shape = PillShape,
-                modifier = Modifier.height(48.dp),
+                shape = ControlShape,
+                modifier = Modifier.height(44.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp)
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = Icons.Outlined.Add,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(StudyTokens.IconSize)
                 )
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.width(StudyTokens.Space8))
                 Text(
                     text = actionButtonText,
                     style = MaterialTheme.typography.labelLarge
@@ -127,9 +122,9 @@ private fun EmptyStatePreviewLight() {
     AppTrackStudyTheme(darkTheme = false) {
         Surface {
             EmptyStateView(
-                title = "Belum Ada Target Belajar",
-                description = "Mulai petualangan belajarmu dengan membuat mata kuliah pertamamu!",
-                actionButtonText = "Tambah Mata Kuliah"
+                title = "Belum ada target belajar",
+                description = "Mata kuliah yang ditambahkan di Peta Belajar akan tampil di sini.",
+                actionButtonText = "Tambah mata kuliah"
             )
         }
     }
@@ -141,9 +136,9 @@ private fun EmptyStatePreviewDark() {
     AppTrackStudyTheme(darkTheme = true) {
         Surface {
             EmptyStateView(
-                title = "Belum Ada Tugas",
-                description = "Catat tugas kuliah agar tidak terlewat deadline penting!",
-                actionButtonText = "Tambah Tugas Baru"
+                title = "Belum ada tugas",
+                description = "Catat tugas kuliah dan tenggat waktunya di sini.",
+                actionButtonText = "Tambah tugas"
             )
         }
     }

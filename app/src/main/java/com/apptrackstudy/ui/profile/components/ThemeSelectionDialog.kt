@@ -6,11 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,10 +22,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.apptrackstudy.data.preferences.UserPreferencesRepository
+import com.apptrackstudy.ui.theme.ControlShape
+import com.apptrackstudy.ui.theme.StudyTokens
 
 /**
  * Dialog pemilihan mode tema aplikasi (Sistem / Terang / Gelap).
@@ -38,21 +41,21 @@ fun ThemeSelectionDialog(
     val themeOptions = listOf(
         ThemeOption(
             id = UserPreferencesRepository.THEME_SYSTEM,
-            title = "Ikuti Sistem",
-            description = "Menyesuaikan dengan pengaturan perangkat",
-            icon = Icons.Default.BrightnessAuto
+            title = "Ikuti sistem",
+            description = "Menyesuaikan pengaturan perangkat",
+            icon = Icons.Outlined.BrightnessAuto
         ),
         ThemeOption(
             id = UserPreferencesRepository.THEME_LIGHT,
-            title = "Mode Terang",
-            description = "Tampilan bersih & cerah",
-            icon = Icons.Default.LightMode
+            title = "Mode terang",
+            description = "Latar kertas hangat untuk siang hari",
+            icon = Icons.Outlined.LightMode
         ),
         ThemeOption(
             id = UserPreferencesRepository.THEME_DARK,
-            title = "Mode Gelap",
-            description = "Nyaman untuk mata di malam hari",
-            icon = Icons.Default.DarkMode
+            title = "Mode gelap",
+            description = "Latar arang hangat untuk malam hari",
+            icon = Icons.Outlined.DarkMode
         )
     )
 
@@ -60,9 +63,9 @@ fun ThemeSelectionDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Pilih Mode Tema",
+                text = "Mode tema",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Medium
             )
         },
         text = {
@@ -73,8 +76,9 @@ fun ThemeSelectionDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(ControlShape)
                             .clickable { onSelectTheme(option.id) }
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                            .padding(vertical = StudyTokens.Space8, horizontal = StudyTokens.Space4),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -85,21 +89,22 @@ fun ThemeSelectionDialog(
                             )
                         )
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(StudyTokens.Space8))
 
                         Icon(
                             imageVector = option.icon,
                             contentDescription = null,
-                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(StudyTokens.IconSize)
                         )
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(StudyTokens.Space12))
 
                         Column {
                             Text(
                                 text = option.title,
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(

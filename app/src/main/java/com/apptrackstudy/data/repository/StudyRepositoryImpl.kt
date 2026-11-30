@@ -1,5 +1,6 @@
 package com.apptrackstudy.data.repository
 
+import androidx.room.withTransaction
 import com.apptrackstudy.data.local.AppDatabase
 import com.apptrackstudy.data.local.dao.SubjectDao
 import com.apptrackstudy.data.local.dao.SubTopicDao
@@ -15,10 +16,12 @@ import com.apptrackstudy.domain.model.SubTopic
 import com.apptrackstudy.domain.model.SubTopicProgress
 import com.apptrackstudy.domain.repository.StudyRepository
 import com.apptrackstudy.domain.util.StreakCalculator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import java.util.Calendar
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,21 +34,21 @@ class StudyRepositoryImpl @Inject constructor(
 ) : StudyRepository {
 
     override fun getAllSubjects(): Flow<List<Subject>> {
-        return subjectDao.getAllSubjects().map { list ->
-            list.map { it.toDomain() }
-        }
+        return subjectDao.getAllSubjects()
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(Dispatchers.Default)
     }
 
     override fun getSubjectsWithProgress(): Flow<List<SubjectProgress>> {
-        return subjectDao.getSubjectsWithDetails().map { list ->
-            list.map { it.toDomain() }
-        }
+        return subjectDao.getSubjectsWithDetails()
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(Dispatchers.Default)
     }
 
     override fun getSubjectProgressById(id: Long): Flow<SubjectProgress?> {
-        return subjectDao.getSubjectWithDetailsById(id).map { relation ->
-            relation?.toDomain()
-        }
+        return subjectDao.getSubjectWithDetailsById(id)
+            .map { relation -> relation?.toDomain() }
+            .flowOn(Dispatchers.Default)
     }
 
     override suspend fun insertSubject(subject: Subject): Long {
@@ -96,8 +99,7 @@ class StudyRepositoryImpl @Inject constructor(
             subjectDao.getSubjectsCount(),
             taskDao.getAllCompletedTaskDoneAt()
         ) { totalTasks, completedTasks, totalSubjects, doneAtList ->
-            val completedToday = StreakCalculator.countCompletedOnDate(doneAtList)
-            val streak = StreakCalculator.calculateStreak(doneAtList)
+            val (completedToday, streak) = StreakCalculator.calculateTodayAndStreak(doneAtList)
             StudyStats(
                 totalTasks = totalTasks,
                 completedTasks = completedTasks,
@@ -105,33 +107,45 @@ class StudyRepositoryImpl @Inject constructor(
                 completedToday = completedToday,
                 streakDays = streak
             )
-        }
+        }.flowOn(Dispatchers.Default)
     }
 
     override fun getWeeklyActivities(): Flow<List<DailyActivity>> {
-        return taskDao.getAllCompletedTaskDoneAt().map { doneAtList ->
-            StreakCalculator.getWeeklyActivities(doneAtList)
-        }
+        return taskDao.getAllCompletedTaskDoneAt()
+            .map { doneAtList -> StreakCalculator.getWeeklyActivities(doneAtList) }
+            .flowOn(Dispatchers.Default)
     }
 
     override suspend fun clearAllData() {
-        database.clearAllTables()
+        withContext(Dispatchers.IO) {
+            database.clearAllTables()
+        }
     }
 
     override suspend fun restoreSubject(subjectProgress: SubjectProgress) {
-        val newSubjectId = subjectDao.insertSubject(subjectProgress.subject.copy(id = 0).toEntity())
-        for (st in subjectProgress.subTopics) {
-            val newSubTopicId = subTopicDao.insertSubTopic(st.subTopic.copy(id = 0, subjectId = newSubjectId).toEntity())
-            for (task in st.tasks) {
-                taskDao.insertTask(task.copy(id = 0, subTopicId = newSubTopicId).toEntity())
+        withContext(Dispatchers.IO) {
+            database.withTransaction {
+                val newSubjectId = subjectDao.insertSubject(subjectProgress.subject.copy(id = 0).toEntity())
+                for (st in subjectProgress.subTopics) {
+                    val newSubTopicId = subTopicDao.insertSubTopic(
+                        st.subTopic.copy(id = 0, subjectId = newSubjectId).toEntity()
+                    )
+                    for (task in st.tasks) {
+                        taskDao.insertTask(task.copy(id = 0, subTopicId = newSubTopicId).toEntity())
+                    }
+                }
             }
         }
     }
 
     override suspend fun restoreSubTopic(subTopicProgress: SubTopicProgress) {
-        val newSubTopicId = subTopicDao.insertSubTopic(subTopicProgress.subTopic.copy(id = 0).toEntity())
-        for (task in subTopicProgress.tasks) {
-            taskDao.insertTask(task.copy(id = 0, subTopicId = newSubTopicId).toEntity())
+        withContext(Dispatchers.IO) {
+            database.withTransaction {
+                val newSubTopicId = subTopicDao.insertSubTopic(subTopicProgress.subTopic.copy(id = 0).toEntity())
+                for (task in subTopicProgress.tasks) {
+                    taskDao.insertTask(task.copy(id = 0, subTopicId = newSubTopicId).toEntity())
+                }
+            }
         }
     }
 

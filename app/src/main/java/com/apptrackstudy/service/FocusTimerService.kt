@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.apptrackstudy.MainActivity
 import com.apptrackstudy.R
@@ -22,6 +23,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -36,24 +39,87 @@ class FocusTimerService : Service() {
     @Inject
     lateinit var preferencesRepository: UserPreferencesRepository
 
-    private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var timerJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     private lateinit var notificationManager: NotificationManager
+    private lateinit var powerManager: PowerManager
+
+    private lateinit var openAppPendingIntent: PendingIntent
+    private lateinit var completionOpenAppPendingIntent: PendingIntent
+    private lateinit var pauseAction: NotificationCompat.Action
+    private lateinit var resumeAction: NotificationCompat.Action
+    private lateinit var stopAction: NotificationCompat.Action
 
     override fun onCreate() {
         super.onCreate()
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         createNotificationChannel()
+        initCachedNotificationAssets()
 
-        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = powerManager.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
             "JejakIlmu:FocusTimerWakeLock"
         ).apply {
             setReferenceCounted(false)
         }
+    }
+
+    private fun initCachedNotificationAssets() {
+        val openAppIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_OPEN_TIMER, true)
+        }
+        openAppPendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        completionOpenAppPendingIntent = PendingIntent.getActivity(
+            this,
+            4,
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val pausePendingIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, FocusTimerService::class.java).apply { action = ACTION_PAUSE },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        pauseAction = NotificationCompat.Action.Builder(
+            android.R.drawable.ic_media_pause,
+            "Jeda",
+            pausePendingIntent
+        ).build()
+
+        val resumePendingIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, FocusTimerService::class.java).apply { action = ACTION_RESUME },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        resumeAction = NotificationCompat.Action.Builder(
+            android.R.drawable.ic_media_play,
+            "Lanjut",
+            resumePendingIntent
+        ).build()
+
+        val stopPendingIntent = PendingIntent.getService(
+            this,
+            3,
+            Intent(this, FocusTimerService::class.java).apply { action = ACTION_STOP },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        stopAction = NotificationCompat.Action.Builder(
+            android.R.drawable.ic_menu_close_clear_cancel,
+            "Berhenti",
+            stopPendingIntent
+        ).build()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -97,33 +163,57 @@ class FocusTimerService : Service() {
         timerManager.updateState(state)
 
         startForegroundServiceWithNotification(state)
-        startCountdown()
+        startCountdown(totalSec)
     }
 
-    private fun startCountdown() {
+    private fun startCountdown(initialRemainingSeconds: Int) {
         timerJob?.cancel()
-        wakeLock?.acquire(3 * 60 * 60 * 1000L) // Safety timeout 3 jam
+        val durationMillis = (initialRemainingSeconds.coerceAtLeast(1) * 1000L)
+        wakeLock?.acquire(durationMillis + 10_000L)
+
+        val endElapsedRealtime = SystemClock.elapsedRealtime() + durationMillis
+        var lastNotifiedSecond = initialRemainingSeconds
+        var wasInteractive = powerManager.isInteractive
 
         timerJob = serviceScope.launch(Dispatchers.Default) {
             while (isActive) {
-                delay(1000L)
+                val remainingMillis = endElapsedRealtime - SystemClock.elapsedRealtime()
+                val newRemaining = ((remainingMillis + 999L) / 1000L).toInt().coerceAtLeast(0)
+
                 val current = timerManager.timerState.value
-                if (current.status == TimerStatus.RUNNING) {
-                    val newRemaining = current.remainingSeconds - 1
-                    if (newRemaining <= 0) {
-                        onTimerFinished(current)
-                        break
-                    } else {
-                        val updated = current.copy(remainingSeconds = newRemaining)
-                        timerManager.updateState(updated)
+                if (current.status != TimerStatus.RUNNING) {
+                    break
+                }
+
+                if (newRemaining <= 0) {
+                    onTimerFinished(current)
+                    break
+                }
+
+                val isInteractive = powerManager.isInteractive
+                val screenJustWokeUp = isInteractive && !wasInteractive
+                wasInteractive = isInteractive
+
+                if (newRemaining != lastNotifiedSecond || screenJustWokeUp) {
+                    lastNotifiedSecond = newRemaining
+                    val updated = current.copy(remainingSeconds = newRemaining)
+                    timerManager.updateState(updated)
+                    // Hindari IPC notifikasi tiap detik ketika layar mati untuk hemat baterai
+                    if (isInteractive) {
                         updateForegroundNotification(updated)
                     }
                 }
+
+                val nextTickDelay = (remainingMillis % 1000L).let { mod ->
+                    if (mod == 0L) 1000L else mod
+                }.coerceIn(200L, 1000L)
+                delay(nextTickDelay)
             }
         }
     }
 
     private fun pauseTimer() {
+        timerJob?.cancel()
         val current = timerManager.timerState.value
         if (current.status == TimerStatus.RUNNING) {
             val paused = current.copy(status = TimerStatus.PAUSED)
@@ -139,7 +229,7 @@ class FocusTimerService : Service() {
             val resumed = current.copy(status = TimerStatus.RUNNING)
             timerManager.updateState(resumed)
             updateForegroundNotification(resumed)
-            startCountdown()
+            startCountdown(resumed.remainingSeconds)
         }
     }
 
@@ -200,17 +290,14 @@ class FocusTimerService : Service() {
         )
         timerManager.updateState(completedState)
 
-        if (finishedData.mode == TimerMode.WORK) {
-            serviceScope.launch {
+        serviceScope.launch {
+            if (finishedData.mode == TimerMode.WORK) {
                 preferencesRepository.addFocusMinutes(finishedData.workDurationMinutes)
             }
+            sendCompletionNotification(finishedData)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
         }
-
-        // Tampilkan notifikasi perayaan selesai
-        sendCompletionNotification(finishedData)
-
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     private fun startForegroundServiceWithNotification(state: FocusTimerData) {
@@ -234,70 +321,13 @@ class FocusTimerService : Service() {
 
     private fun buildTimerNotification(state: FocusTimerData): Notification {
         val title = if (!state.linkedTaskTitle.isNullOrBlank()) {
-            "${state.mode.title} • ${state.linkedTaskTitle}"
+            "${state.mode.title} · ${state.linkedTaskTitle}"
         } else {
             state.mode.title
         }
 
         val contentText = "${state.formattedTime} tersisa"
-
-        val openAppIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_OPEN_TIMER, true)
-        }
-        val openAppPendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val pauseResumeAction = if (state.status == TimerStatus.RUNNING) {
-            val pauseIntent = Intent(this, FocusTimerService::class.java).apply {
-                action = ACTION_PAUSE
-            }
-            val pausePendingIntent = PendingIntent.getService(
-                this,
-                1,
-                pauseIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            NotificationCompat.Action.Builder(
-                android.R.drawable.ic_media_pause,
-                "Jeda",
-                pausePendingIntent
-            ).build()
-        } else {
-            val resumeIntent = Intent(this, FocusTimerService::class.java).apply {
-                action = ACTION_RESUME
-            }
-            val resumePendingIntent = PendingIntent.getService(
-                this,
-                2,
-                resumeIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            NotificationCompat.Action.Builder(
-                android.R.drawable.ic_media_play,
-                "Lanjut",
-                resumePendingIntent
-            ).build()
-        }
-
-        val stopIntent = Intent(this, FocusTimerService::class.java).apply {
-            action = ACTION_STOP
-        }
-        val stopPendingIntent = PendingIntent.getService(
-            this,
-            3,
-            stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val stopAction = NotificationCompat.Action.Builder(
-            android.R.drawable.ic_menu_close_clear_cancel,
-            "Berhenti",
-            stopPendingIntent
-        ).build()
+        val primaryAction = if (state.status == TimerStatus.RUNNING) pauseAction else resumeAction
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -307,35 +337,24 @@ class FocusTimerService : Service() {
             .setContentIntent(openAppPendingIntent)
             .setOngoing(state.status == TimerStatus.RUNNING)
             .setOnlyAlertOnce(true)
-            .addAction(pauseResumeAction)
+            .addAction(primaryAction)
             .addAction(stopAction)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
 
     private fun sendCompletionNotification(finishedData: FocusTimerData) {
-        val openAppIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_OPEN_TIMER, true)
-        }
-        val openAppPendingIntent = PendingIntent.getActivity(
-            this,
-            4,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
         val message = if (finishedData.mode == TimerMode.WORK) {
-            "Sesi fokus selesai! Waktunya istirahat sejenak 5 menit. 🎉"
+            "Sesi fokus selesai. Waktunya istirahat sejenak 5 menit."
         } else {
-            "Waktu istirahat selesai! Siap untuk sesi fokus berikutnya? 💪"
+            "Waktu istirahat selesai. Siap untuk sesi fokus berikutnya."
         }
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Waktu Habis! ⏰")
+            .setContentTitle("Waktu fokus selesai")
             .setContentText(message)
-            .setContentIntent(openAppPendingIntent)
+            .setContentIntent(completionOpenAppPendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
@@ -359,6 +378,7 @@ class FocusTimerService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         timerJob?.cancel()
+        serviceScope.cancel()
         if (wakeLock?.isHeld == true) wakeLock?.release()
     }
 

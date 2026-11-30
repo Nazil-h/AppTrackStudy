@@ -8,6 +8,10 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val LightColorScheme = lightColorScheme(
@@ -30,7 +34,9 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     outline = OutlineLight,
-    outlineVariant = OutlineVariantLight
+    outlineVariant = OutlineVariantLight,
+    error = ErrorLight,
+    errorContainer = ErrorContainerLight
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -53,12 +59,47 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = OnSurfaceVariantDark,
     outline = OutlineDark,
-    outlineVariant = OutlineVariantDark
+    outlineVariant = OutlineVariantDark,
+    error = ErrorDark,
+    errorContainer = ErrorContainerDark
 )
+
+@Immutable
+data class StudySemanticColors(
+    val isDark: Boolean,
+    val positive: Color,
+    val warning: Color,
+    val negative: Color,
+    val mutedText: Color,
+    val hairline: Color,
+    val deepestSurface: Color
+)
+
+private val LightSemanticColors = StudySemanticColors(
+    isDark = false,
+    positive = PositiveLight,
+    warning = WarningLight,
+    negative = NegativeLight,
+    mutedText = OutlineLight,
+    hairline = OutlineVariantLight,
+    deepestSurface = SurfaceVariantLight
+)
+
+private val DarkSemanticColors = StudySemanticColors(
+    isDark = true,
+    positive = PositiveDark,
+    warning = WarningDark,
+    negative = NegativeDark,
+    mutedText = OutlineDark,
+    hairline = OutlineVariantDark,
+    deepestSurface = Color(0xFF12110F)
+)
+
+val LocalStudyColors = staticCompositionLocalOf { LightSemanticColors }
 
 /**
  * Tema utama Jejak Ilmu.
- * Default `dynamicColor = false` agar palet warna hangat buku catatan tampil konsisten.
+ * Default `dynamicColor = false` agar palet Warm Paper & Ink tampil konsisten.
  */
 @Composable
 fun AppTrackStudyTheme(
@@ -75,10 +116,14 @@ fun AppTrackStudyTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        shapes = Shapes,
-        content = content
-    )
+    val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
+
+    CompositionLocalProvider(LocalStudyColors provides semanticColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = Shapes,
+            content = content
+        )
+    }
 }

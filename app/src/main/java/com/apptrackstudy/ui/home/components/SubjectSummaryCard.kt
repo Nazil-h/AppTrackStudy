@@ -1,22 +1,19 @@
 package com.apptrackstudy.ui.home.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -29,20 +26,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.apptrackstudy.domain.model.Subject
-import com.apptrackstudy.domain.model.SubjectProgress
+import com.apptrackstudy.domain.model.StudyTask
 import com.apptrackstudy.domain.model.SubTopic
 import com.apptrackstudy.domain.model.SubTopicProgress
-import com.apptrackstudy.domain.model.StudyTask
+import com.apptrackstudy.domain.model.Subject
+import com.apptrackstudy.domain.model.SubjectProgress
 import com.apptrackstudy.ui.components.ProgressBarWithPercentage
+import com.apptrackstudy.ui.components.leftIndexStrip
 import com.apptrackstudy.ui.theme.AppTrackStudyTheme
+import com.apptrackstudy.ui.theme.CardShape
+import com.apptrackstudy.ui.theme.ControlShape
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.StudyTokens
 import com.apptrackstudy.ui.theme.getSubjectColor
+import com.apptrackstudy.ui.theme.subjectIconForKey
 
 /**
- * Kartu ringkasan to-do Subject pada tab Beranda.
- * Menampilkan strip warna aksen di sisi kiri, emoji dalam lingkaran pastel,
- * persentase penyelesaian, dan progress bar melengkung.
+ * Kartu ringkasan Subject pada tab Beranda dengan signature 3dp index tab.
  */
 @Composable
 fun SubjectSummaryCard(
@@ -52,91 +52,80 @@ fun SubjectSummaryCard(
 ) {
     val subject = subjectProgress.subject
     val accentColor = getSubjectColor(subject.colorIndex)
+    val studyColors = LocalStudyColors.current
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(CardShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min)
+                .leftIndexStrip(accentColor)
+                .padding(start = StudyTokens.IndexStripWidth)
+                .padding(StudyTokens.Space16)
         ) {
-            // Strip Warna Aksen di Sisi Kiri Kartu
-            Box(
-                modifier = Modifier
-                    .width(6.dp)
-                    .fillMaxHeight()
-                    .background(accentColor)
-            )
-
-            // Konten Kartu
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Lingkaran Emoji Pastel
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(accentColor.copy(alpha = 0.14f)),
+                            .size(StudyTokens.IconBoxSize)
+                            .clip(ControlShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = subject.emoji,
-                            fontSize = 22.sp
+                        Icon(
+                            imageVector = subjectIconForKey(subject.emoji),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(StudyTokens.IconSize)
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(StudyTokens.Space12))
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = subject.title,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (subjectProgress.isCompleted) "Selesai 100% 🎉" else "${subjectProgress.progressPercentage.toInt()}% tercapai",
+                            text = if (subjectProgress.isCompleted) "Selesai" else "${subjectProgress.subTopics.size} sub-materi",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (subjectProgress.isCompleted) accentColor else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (subjectProgress.isCompleted) studyColors.positive else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
                     Icon(
-                        imageVector = Icons.Default.ChevronRight,
+                        imageVector = Icons.Outlined.ChevronRight,
                         contentDescription = "Buka di Peta Belajar",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                        modifier = Modifier.size(22.dp)
+                        tint = studyColors.mutedText,
+                        modifier = Modifier.size(StudyTokens.IconSize)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(StudyTokens.Space12))
 
-                // Progress bar melengkung halus
                 ProgressBarWithPercentage(
                     progressPercentage = subjectProgress.progressPercentage,
                     completedTasks = subjectProgress.completedTasksCount,
                     totalTasks = subjectProgress.totalTasksCount,
                     accentColor = accentColor,
-                    trackHeight = 7.dp,
+                    trackHeight = 4.dp,
                     showCountText = true
                 )
-            }
         }
     }
 }
@@ -180,7 +169,7 @@ private fun SubjectSummaryCardPreviewDark() {
         subject = Subject(
             id = 2,
             title = "Pemrograman Kotlin",
-            emoji = "☕",
+            emoji = "💻",
             colorIndex = 0
         ),
         subTopics = listOf(

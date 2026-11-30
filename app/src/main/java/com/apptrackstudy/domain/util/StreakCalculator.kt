@@ -9,11 +9,33 @@ import java.time.ZoneId
 object StreakCalculator {
 
     /**
+     * Menghitung jumlah materi selesai hari ini dan streak belajar harian sekaligus dalam satu pass.
+     * Menghindari konversi epoch -> LocalDate berulang untuk list yang sama.
+     */
+    fun calculateTodayAndStreak(
+        doneAtTimestamps: List<Long>,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        currentDate: LocalDate = LocalDate.now(zoneId)
+    ): Pair<Int, Int> {
+        if (doneAtTimestamps.isEmpty()) return 0 to 0
+
+        val distinctDates = HashSet<LocalDate>()
+        var todayCount = 0
+
+        for (timestamp in doneAtTimestamps) {
+            val date = Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate()
+            distinctDates.add(date)
+            if (date == currentDate) {
+                todayCount++
+            }
+        }
+
+        val streak = computeStreakFromDates(distinctDates, currentDate)
+        return todayCount to streak
+    }
+
+    /**
      * Menghitung streak belajar harian secara akurat berdasarkan daftar epoch timestamp (doneAt) dari Task.
-     * Aturan:
-     * 1. Jika ada task selesai hari ini, streak dihitung mundur berurutan dari hari ini.
-     * 2. Jika hari ini belum ada task selesai tetapi kemarin ada, streak kemarin tetap aktif (belum putus).
-     * 3. Jika kemarin dan hari ini tidak ada task selesai, streak = 0.
      */
     fun calculateStreak(
         doneAtTimestamps: List<Long>,
@@ -22,10 +44,18 @@ object StreakCalculator {
     ): Int {
         if (doneAtTimestamps.isEmpty()) return 0
 
-        val distinctDates: Set<LocalDate> = doneAtTimestamps.map { timestamp ->
-            Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate()
-        }.toSet()
+        val distinctDates = HashSet<LocalDate>(doneAtTimestamps.size)
+        for (timestamp in doneAtTimestamps) {
+            distinctDates.add(Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate())
+        }
 
+        return computeStreakFromDates(distinctDates, currentDate)
+    }
+
+    private fun computeStreakFromDates(
+        distinctDates: Set<LocalDate>,
+        currentDate: LocalDate
+    ): Int {
         val yesterday = currentDate.minusDays(1)
 
         var checkDate = when {
@@ -51,9 +81,13 @@ object StreakCalculator {
         zoneId: ZoneId = ZoneId.systemDefault(),
         targetDate: LocalDate = LocalDate.now(zoneId)
     ): Int {
-        return doneAtTimestamps.count { timestamp ->
-            Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate() == targetDate
+        var count = 0
+        for (timestamp in doneAtTimestamps) {
+            if (Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate() == targetDate) {
+                count++
+            }
         }
+        return count
     }
 
     /**
@@ -64,11 +98,15 @@ object StreakCalculator {
         zoneId: ZoneId = ZoneId.systemDefault(),
         currentDate: LocalDate = LocalDate.now(zoneId)
     ): List<DailyActivity> {
-        val completedDates = doneAtTimestamps.map { timestamp ->
-            Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate()
-        }
+        val startDate = currentDate.minusDays(6)
+        val countsByDate = HashMap<LocalDate, Int>(7)
 
-        val countsByDate = completedDates.groupingBy { it }.eachCount()
+        for (timestamp in doneAtTimestamps) {
+            val date = Instant.ofEpochMilli(timestamp).atZone(zoneId).toLocalDate()
+            if (!date.isBefore(startDate) && !date.isAfter(currentDate)) {
+                countsByDate[date] = (countsByDate[date] ?: 0) + 1
+            }
+        }
 
         return (6 downTo 0).map { daysAgo ->
             val date = currentDate.minusDays(daysAgo.toLong())

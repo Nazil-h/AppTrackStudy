@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -43,21 +44,31 @@ class MainViewModel @Inject constructor(
     val navigateToAssignments: StateFlow<Boolean> = _navigateToAssignments.asStateFlow()
 
     init {
-        // Sinkronisasi penjadwalan pengingat harian (WorkManager) secara otomatis
+        // Sinkronisasi penjadwalan pengingat harian tanpa mereset delay saat app dibuka ulang
         viewModelScope.launch {
+            var isInitialSync = true
             combine(
                 preferencesRepository.dailyReminderEnabled,
                 preferencesRepository.dailyReminderHour,
                 preferencesRepository.dailyReminderMinute
             ) { enabled, hour, minute ->
                 Triple(enabled, hour, minute)
-            }.collectLatest { (enabled, hour, minute) ->
-                if (enabled) {
-                    DailyReminderScheduler.scheduleDailyReminder(context, hour, minute)
-                } else {
-                    DailyReminderScheduler.cancelDailyReminder(context)
-                }
             }
+                .distinctUntilChanged()
+                .collectLatest { (enabled, hour, minute) ->
+                    val replaceExisting = !isInitialSync
+                    isInitialSync = false
+                    if (enabled) {
+                        DailyReminderScheduler.scheduleDailyReminder(
+                            context = context,
+                            hour = hour,
+                            minute = minute,
+                            replaceExisting = replaceExisting
+                        )
+                    } else {
+                        DailyReminderScheduler.cancelDailyReminder(context)
+                    }
+                }
         }
     }
 

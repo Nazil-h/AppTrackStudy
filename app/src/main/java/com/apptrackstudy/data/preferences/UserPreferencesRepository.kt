@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
@@ -21,6 +22,7 @@ private val Context.userDataStore: DataStore<Preferences> by preferencesDataStor
 
 /**
  * Repository untuk mengelola preferensi pengguna via DataStore (offline & reaktif).
+ * Setiap flow memakai distinctUntilChanged() agar perubahan satu key tidak memicu flow key lain.
  */
 @Singleton
 class UserPreferencesRepository @Inject constructor(
@@ -38,98 +40,62 @@ class UserPreferencesRepository @Inject constructor(
         val TOTAL_FOCUS_MINUTES = intPreferencesKey("total_focus_minutes")
     }
 
+    private val safeData: Flow<Preferences> = dataStore.data.catch { exception ->
+        if (exception is IOException) {
+            emit(emptyPreferences())
+        } else {
+            throw exception
+        }
+    }
+
     /**
      * Nama pengguna. Default bernilai "Mahasiswa".
      */
-    val userName: Flow<String> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
-        .map { preferences ->
-            preferences[PreferencesKeys.USER_NAME] ?: DEFAULT_USER_NAME
-        }
+    val userName: Flow<String> = safeData
+        .map { preferences -> preferences[PreferencesKeys.USER_NAME] ?: DEFAULT_USER_NAME }
+        .distinctUntilChanged()
 
     /**
      * Mode tema: "SYSTEM", "LIGHT", atau "DARK". Default "SYSTEM".
      */
-    val themeMode: Flow<String> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
-        .map { preferences ->
-            preferences[PreferencesKeys.THEME_MODE] ?: THEME_SYSTEM
-        }
+    val themeMode: Flow<String> = safeData
+        .map { preferences -> preferences[PreferencesKeys.THEME_MODE] ?: THEME_SYSTEM }
+        .distinctUntilChanged()
 
     /**
      * Status notifikasi pengingat harian.
      */
-    val dailyReminderEnabled: Flow<Boolean> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
-        .map { preferences ->
-            preferences[PreferencesKeys.DAILY_REMINDER] ?: true
-        }
+    val dailyReminderEnabled: Flow<Boolean> = safeData
+        .map { preferences -> preferences[PreferencesKeys.DAILY_REMINDER] ?: true }
+        .distinctUntilChanged()
 
     /**
      * Status apakah onboarding / input nama pertama kali sudah selesai.
      */
-    val isOnboardingCompleted: Flow<Boolean> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
-        .map { preferences ->
-            preferences[PreferencesKeys.ONBOARDING_COMPLETED] ?: false
-        }
+    val isOnboardingCompleted: Flow<Boolean> = safeData
+        .map { preferences -> preferences[PreferencesKeys.ONBOARDING_COMPLETED] ?: false }
+        .distinctUntilChanged()
 
     /**
      * Total menit fokus yang telah diakumulasi dari sesi timer Pomodoro.
      */
-    val totalFocusMinutes: Flow<Int> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) emit(emptyPreferences()) else throw exception
-        }
-        .map { preferences ->
-            preferences[PreferencesKeys.TOTAL_FOCUS_MINUTES] ?: 0
-        }
+    val totalFocusMinutes: Flow<Int> = safeData
+        .map { preferences -> preferences[PreferencesKeys.TOTAL_FOCUS_MINUTES] ?: 0 }
+        .distinctUntilChanged()
 
     /**
      * Jam pengingat harian (0-23). Default: 19 (jam 7 malam).
      */
-    val dailyReminderHour: Flow<Int> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) emit(emptyPreferences()) else throw exception
-        }
-        .map { preferences ->
-            preferences[PreferencesKeys.DAILY_REMINDER_HOUR] ?: DEFAULT_REMINDER_HOUR
-        }
+    val dailyReminderHour: Flow<Int> = safeData
+        .map { preferences -> preferences[PreferencesKeys.DAILY_REMINDER_HOUR] ?: DEFAULT_REMINDER_HOUR }
+        .distinctUntilChanged()
 
     /**
      * Menit pengingat harian (0-59). Default: 0.
      */
-    val dailyReminderMinute: Flow<Int> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) emit(emptyPreferences()) else throw exception
-        }
-        .map { preferences ->
-            preferences[PreferencesKeys.DAILY_REMINDER_MINUTE] ?: DEFAULT_REMINDER_MINUTE
-        }
+    val dailyReminderMinute: Flow<Int> = safeData
+        .map { preferences -> preferences[PreferencesKeys.DAILY_REMINDER_MINUTE] ?: DEFAULT_REMINDER_MINUTE }
+        .distinctUntilChanged()
 
     suspend fun setUserName(name: String) {
         dataStore.edit { preferences ->

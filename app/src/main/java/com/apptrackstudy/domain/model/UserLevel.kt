@@ -90,7 +90,7 @@ data class UserLevel(
                 UserBadge(
                     id = "scholar",
                     title = "Cendekia Sejati",
-                    description = "Capai Level 5 dalam petualangan belajarmu",
+                    description = "Capai Level 5 dari total progres belajarmu",
                     emoji = "👑",
                     isUnlocked = ((totalXp / 100) + 1) >= 5
                 )

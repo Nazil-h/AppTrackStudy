@@ -14,17 +14,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import com.apptrackstudy.ui.theme.InnerCardShape
 
 /**
- * Dialog input teks sederhana untuk menambah atau mengedit SubTopic / Task.
+ * Dialog input teks sederhana untuk menambah atau mengedit SubTopic / Task / Nama.
  */
 @Composable
 fun TextInputDialog(
     dialogTitle: String,
     initialValue: String = "",
     label: String = "Judul",
-    placeholder: String = "Masukkan judul...",
+    placeholder: String = "Masukkan judul",
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -37,7 +37,7 @@ fun TextInputDialog(
             Text(
                 text = dialogTitle,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Medium
             )
         },
         text = {
@@ -61,7 +61,7 @@ fun TextInputDialog(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
+                    shape = InnerCardShape
                 )
             }
         },
@@ -77,7 +77,7 @@ fun TextInputDialog(
             ) {
                 Text(
                     text = "Simpan",
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                 )
             }
         },

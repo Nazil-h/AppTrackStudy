@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -24,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.apptrackstudy.ui.components.EmptyStateView
 import com.apptrackstudy.ui.components.JejakIlmuTopAppBar
@@ -32,15 +30,11 @@ import com.apptrackstudy.ui.components.OnboardingDialog
 import com.apptrackstudy.ui.home.components.GreetingCard
 import com.apptrackstudy.ui.home.components.SubjectSummaryCard
 import com.apptrackstudy.ui.home.components.UpcomingAssignmentsCard
+import com.apptrackstudy.ui.theme.StudyTokens
+import com.apptrackstudy.ui.theme.tabular
 
 /**
  * Tab 1: Beranda
- * Menampilkan:
- * 1. GreetingCard dengan sapaan hangat acak sesuai waktu & nama pengguna
- * 2. Kartu Deadline Terdekat (maks 3 tugas)
- * 3. Ringkasan To-Do / Progress seluruh Mata Kuliah
- * 4. Empty State jika data kosong
- * 5. Dialog Onboarding nama panggilan pertama kali
  */
 @Composable
 fun HomeScreen(
@@ -55,6 +49,7 @@ fun HomeScreen(
         topBar = {
             JejakIlmuTopAppBar(title = "Beranda")
         },
+        containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
         Box(
@@ -70,92 +65,79 @@ fun HomeScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp)
+                    contentPadding = PaddingValues(StudyTokens.Space16),
+                    verticalArrangement = Arrangement.spacedBy(StudyTokens.Space16)
                 ) {
-                    // 1. Kartu Sapaan (GreetingCard)
-                    item {
+                    item(key = "greeting", contentType = "greeting") {
                         GreetingCard(
                             greetingTitle = uiState.greetingTitle,
                             greetingEmoji = uiState.greetingEmoji,
                             greetingMessage = uiState.greetingMessage,
                             stats = uiState.stats
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
                     }
 
-                    // 2. Kartu Deadline Terdekat (Fitur 7)
-                    item {
+                    item(key = "upcoming", contentType = "upcoming") {
                         UpcomingAssignmentsCard(
                             assignments = uiState.upcomingAssignments,
                             onViewAllClick = onNavigateToAssignments
                         )
-                        Spacer(modifier = Modifier.height(14.dp))
                     }
 
-                    // 3. Header Bagian Ringkasan
-                    item {
+                    item(key = "section_header", contentType = "section_header") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                .padding(top = StudyTokens.Space4),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Ringkasan Target Belajar",
+                                text = "Ringkasan target belajar",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onBackground
                             )
 
                             if (uiState.subjects.isNotEmpty()) {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ) {
-                                    Text(
-                                        text = "${uiState.subjects.size} Mata Kuliah",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
+                                Text(
+                                    text = "${uiState.subjects.size} mata kuliah",
+                                    style = MaterialTheme.typography.labelMedium.tabular(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
                     }
 
-                    // 4. Daftar Subject atau Empty State
                     if (uiState.subjects.isEmpty()) {
-                        item {
+                        item(key = "empty", contentType = "empty") {
                             EmptyStateView(
-                                title = "Belum Ada Target Belajar",
-                                description = "Mata kuliah yang kamu tambahkan di Peta Belajar akan tampil di sini sebagai ringkasan progres harianmu.",
+                                title = "Belum ada target belajar",
+                                description = "Mata kuliah yang ditambahkan di Peta Belajar akan tampil di sini sebagai ringkasan progres harianmu.",
                                 icon = Icons.AutoMirrored.Outlined.MenuBook,
-                                actionButtonText = "Tambah materi pertama",
-                                onActionClick = onNavigateToTrack,
-                                modifier = Modifier.padding(vertical = 16.dp)
+                                actionButtonText = "Tambah mata kuliah",
+                                onActionClick = onNavigateToTrack
                             )
                         }
                     } else {
                         items(
                             items = uiState.subjects,
-                            key = { it.subject.id }
+                            key = { it.subject.id },
+                            contentType = { "subject_summary" }
                         ) { subjectProgress ->
                             SubjectSummaryCard(
                                 subjectProgress = subjectProgress,
-                                onClick = onNavigateToTrack,
-                                modifier = Modifier.padding(vertical = 5.dp)
+                                onClick = onNavigateToTrack
                             )
                         }
                     }
 
-                    item {
-                        Spacer(modifier = Modifier.height(24.dp))
+                    item(key = "spacer", contentType = "spacer") {
+                        Spacer(modifier = Modifier.height(StudyTokens.Space16))
                     }
                 }
             }
 
-            // Dialog Onboarding nama panggilan pertama kali
             if (uiState.showOnboardingDialog) {
                 OnboardingDialog(
                     onConfirm = { name -> viewModel.completeOnboarding(name) },

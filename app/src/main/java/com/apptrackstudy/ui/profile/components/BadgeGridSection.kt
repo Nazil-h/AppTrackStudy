@@ -1,7 +1,7 @@
 package com.apptrackstudy.ui.profile.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -25,59 +23,62 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.apptrackstudy.domain.model.UserBadge
+import com.apptrackstudy.ui.theme.ControlShape
+import com.apptrackstudy.ui.theme.InnerCardShape
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.StudyTokens
+import com.apptrackstudy.ui.theme.badgeIconForId
+import com.apptrackstudy.ui.theme.tabular
 
 /**
- * Bagian daftar badge pencapaian di Profil.
+ * Daftar lencana pencapaian di Profil dengan ikon vektor konsisten.
  */
 @Composable
 fun BadgeGridSection(
     badges: List<UserBadge>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp),
+                .padding(bottom = StudyTokens.Space8),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Lencana Pencapaian",
+                text = "Lencana pencapaian",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onBackground,
             )
 
-            val unlockedCount = badges.count { it.isUnlocked }
+            val unlockedCount = badges.count(UserBadge::isUnlocked)
             Text(
-                text = "$unlockedCount dari ${badges.size} Terbuka",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold
+                text = "$unlockedCount/${badges.size} terbuka",
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        badges.chunked(2).forEach { rowBadges ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                rowBadges.forEach { badge ->
-                    SingleBadgeItem(
-                        badge = badge,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (rowBadges.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(StudyTokens.Space8)) {
+            badges.chunked(2).forEach { rowBadges ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(StudyTokens.Space8),
+                ) {
+                    rowBadges.forEach { badge ->
+                        SingleBadgeItem(
+                            badge = badge,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (rowBadges.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -87,77 +88,73 @@ fun BadgeGridSection(
 @Composable
 private fun SingleBadgeItem(
     badge: UserBadge,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
+    val studyColors = LocalStudyColors.current
     val isUnlocked = badge.isUnlocked
-    val containerColor = if (isUnlocked) {
-        MaterialTheme.colorScheme.surface
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-    }
 
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isUnlocked) 1.dp else 0.dp)
+        shape = InnerCardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isUnlocked) {
+                MaterialTheme.colorScheme.surface
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+        ),
+        border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(StudyTokens.Space12),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Icon / Emoji Badge
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
+                    .size(StudyTokens.IconBoxSize)
+                    .clip(ControlShape)
                     .background(
                         if (isUnlocked) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                            MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        }
-                    )
-                    .border(
-                        width = if (isUnlocked) 1.5.dp else 0.dp,
-                        color = if (isUnlocked) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        shape = CircleShape
+                            MaterialTheme.colorScheme.surface
+                        },
                     ),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
-                if (isUnlocked) {
-                    Text(
-                        text = badge.emoji,
-                        fontSize = 22.sp
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = "Terkunci",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    imageVector = if (isUnlocked) badgeIconForId(badge.id) else Icons.Outlined.Lock,
+                    contentDescription = if (isUnlocked) badge.title else "Terkunci",
+                    tint = if (isUnlocked) MaterialTheme.colorScheme.primary else studyColors.mutedText,
+                    modifier = Modifier.size(StudyTokens.IconSize),
+                )
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(StudyTokens.Space12))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = badge.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isUnlocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    fontSize = 13.sp
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isUnlocked) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = badge.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isUnlocked) 0.85f else 0.5f),
-                    fontSize = 10.sp,
-                    lineHeight = 13.sp
+                    color = if (isUnlocked) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        studyColors.mutedText
+                    },
                 )
             }
         }

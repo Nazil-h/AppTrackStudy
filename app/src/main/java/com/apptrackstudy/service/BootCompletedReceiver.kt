@@ -19,13 +19,20 @@ class BootCompletedReceiver : BroadcastReceiver() {
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
+            var db: AppDatabase? = null
             try {
-                val db = Room.databaseBuilder(
+                db = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     AppDatabase.DATABASE_NAME
                 )
-                    .addMigrations(AppDatabase.MIGRATION_1_2)
+                    .addMigrations(
+                        AppDatabase.MIGRATION_1_2,
+                        AppDatabase.MIGRATION_2_3,
+                        AppDatabase.MIGRATION_3_4,
+                        AppDatabase.MIGRATION_4_5,
+                        AppDatabase.MIGRATION_5_6
+                    )
                     .fallbackToDestructiveMigration()
                     .build()
 
@@ -45,6 +52,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
+                db?.close()
                 pendingResult.finish()
             }
         }

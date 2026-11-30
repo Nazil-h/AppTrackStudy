@@ -14,7 +14,12 @@ import java.util.concurrent.TimeUnit
  */
 object DailyReminderScheduler {
 
-    fun scheduleDailyReminder(context: Context, hour: Int, minute: Int) {
+    fun scheduleDailyReminder(
+        context: Context,
+        hour: Int,
+        minute: Int,
+        replaceExisting: Boolean = true
+    ) {
         val now = LocalDateTime.now()
         var targetTime = now.with(LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59), 0))
         if (!targetTime.isAfter(now)) {
@@ -27,9 +32,15 @@ object DailyReminderScheduler {
             .setInitialDelay(initialDelayMinutes, TimeUnit.MINUTES)
             .build()
 
+        val policy = if (replaceExisting) {
+            ExistingPeriodicWorkPolicy.UPDATE
+        } else {
+            ExistingPeriodicWorkPolicy.KEEP
+        }
+
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             DailyReminderWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
+            policy,
             workRequest
         )
     }

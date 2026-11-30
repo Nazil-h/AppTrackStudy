@@ -28,8 +28,8 @@ enum class TimePeriod(val title: String, val iconEmoji: String) {
 
 data class HomeUiState(
     val userName: String = UserPreferencesRepository.DEFAULT_USER_NAME,
-    val greetingTitle: String = "Selamat Datang",
-    val greetingEmoji: String = "👋",
+    val greetingTitle: String = "Beranda",
+    val greetingEmoji: String = "🌅",
     val greetingMessage: String = "",
     val subjects: List<SubjectProgress> = emptyList(),
     val stats: StudyStats = StudyStats(),
@@ -89,7 +89,7 @@ class HomeViewModel @Inject constructor(
 
         HomeUiState(
             userName = userName,
-            greetingTitle = "${currentPeriod.title}, $userName!",
+            greetingTitle = "${currentPeriod.title}, $userName",
             greetingEmoji = currentPeriod.iconEmoji,
             greetingMessage = formattedMessage,
             subjects = subjects,
@@ -118,50 +118,44 @@ class HomeViewModel @Inject constructor(
     }
 
     companion object {
-        // Minimal 5-6 variasi pesan hangat & memotivasi per waktu
         private val PagiGreetings = listOf(
-            "Awali hari dengan secangkir semangat untuk menggapai impianmu, {name}.",
-            "Pagi yang cerah untuk belajar hal baru, {name}! Satu langkah kecil hari ini berarti besar esok hari.",
-            "Otak masih segar, yuk selesaikan beberapa target materi belajarmu hari ini, {name}!",
-            "Jadikan hari ini lebih produktif dan membanggakan dari kemarin ya, {name}!",
-            "Jangan lupa sarapan dan siapkan fokus terbaikmu untuk sesi belajar pagi ini, {name}.",
-            "Konsistensi kecil setiap pagi adalah kunci sukses mahasiswa hebat seperti dirimu, {name}."
+            "Awali pagi ini dengan satu sesi fokus singkat untuk materi prioritasmu, {name}.",
+            "Pikiran masih segar, {name}. Pilih satu sub-materi untuk diselesaikan pagi ini.",
+            "Langkah kecil yang konsisten setiap pagi menjaga ritme belajarmu, {name}.",
+            "Siapkan catatan dan mulai dari materi yang paling ringkas terlebih dahulu, {name}.",
+            "Pagi yang tenang adalah waktu yang baik untuk menuntaskan target belajarmu, {name}."
         )
 
         private val SiangGreetings = listOf(
-            "Tetap semangat ya, {name}! Istirahat sejenak lalu gas belajar lagi.",
-            "Jangan lupa makan siang dan minum air putih agar konsentrasi belajarmu tetap prima, {name}!",
-            "Masih ada banyak waktu di paruh hari ini untuk menuntaskan materi kuliahmu, {name}.",
-            "Energi siang mungkin sedikit turun, tapi semangat belajarmu jangan sampai pudar ya, {name}!",
-            "Yuk sempatkan sedikit waktu untuk mereview ringkasan materi sebelum lanjut aktivitas, {name}.",
-            "Sedikit demi sedikit, semua tugas dan materi pasti bisa kamu tuntasin dengan baik, {name}!"
+            "Luangkan waktu sejenak untuk meninjau target belajarmu siang ini, {name}.",
+            "Jaga jeda istirahat agar fokus belajarmu tetap stabil hingga sore nanti, {name}.",
+            "Satu checklist selesai di tengah hari sudah cukup menjaga progres tetap bergerak, {name}.",
+            "Periksa kembali tenggat tugas terdekat agar ritme belajarmu tetap terukur, {name}.",
+            "Selesaikan satu bagian kecil sebelum melanjutkan aktivitas berikutnya, {name}."
         )
 
         private val SoreGreetings = listOf(
-            "Waktu yang pas untuk mereview kembali materi kuliah yang kamu dapat hari ini, {name}.",
-            "Sore santai! Mari luangkan waktu sejenak untuk checklist target belajarmu, {name}.",
-            "Menjelang senja, yuk cicil materi sedikit biar nanti malam kamu bisa istirahat lebih tenang, {name}.",
-            "Kamu sudah berjuang hebat hari ini, {name}. Tuntaskan sedikit lagi ya!",
-            "Fokus 25 menit di sore hari ini akan membuat progres belajarmu tetap terjaga, {name}.",
-            "Jadikan sore ini momen produktif untuk mempersiapkan pemahaman kuliah esok hari, {name}."
+            "Sore ini waktu yang tepat untuk mengulas kembali catatan kuliah hari ini, {name}.",
+            "Cicil satu atau dua materi sore ini agar malam nanti bisa beristirahat tenang, {name}.",
+            "Sesi fokus 25 menit sore ini membantu menjaga konsistensi belajarmu, {name}.",
+            "Tandai materi yang sudah dipahami agar peta belajarmu tetap rapi, {name}.",
+            "Rapikan daftar tugas sebelum menutup hari belajar, {name}."
         )
 
         private val MalamGreetings = listOf(
-            "Selamat malam, {name}. Review materi hari ini sebentar sebelum tidur ya.",
-            "Malam yang tenang adalah sahabat terbaik untuk mendalami konsep yang rumit, {name}.",
-            "Tutup hari dengan pencapaian yang memuaskan. Hebat kamu sudah bertahan hari ini, {name}!",
-            "Yuk tuntaskan checklist terakhir hari ini agar besok bisa melangkah lebih ringan, {name}.",
-            "Belajar malam ini adalah investasi berharga untuk masa depan gemilangmu, {name}.",
-            "Kerja kerasmu hari ini sangat berharga, {name}. Semangat menuntaskan sisa materi!"
+            "Tinjau ringkasan materi hari ini sebentar sebelum beristirahat, {name}.",
+            "Malam yang tenang cocok untuk mendalami konsep yang butuh ketelitian, {name}.",
+            "Tuntaskan satu target tersisa hari ini agar besok melangkah lebih ringan, {name}.",
+            "Catatan yang dirapikan malam ini akan memudahkan sesi belajarmu esok hari, {name}.",
+            "Pertahankan ritme belajarmu tanpa memaksakan diri, {name}."
         )
 
         private val LarutMalamGreetings = listOf(
-            "Masih terjaga, {name}? Luar biasa dedikasimu, tapi jangan lupa istirahat yang cukup ya.",
-            "Kesehatanmu tetap nomor satu, {name}. Cicil sedikit saja lalu tidur ya.",
-            "Belajar larut malam jangan sampai mengorbankan tidurmu ya, {name}. Besok kita lanjut lagi!",
-            "Pejuang skripsi dan tugas malam hari! Semangat terus, tapi jaga tubuhmu tetap bugar, {name}.",
-            "Malam semakin larut, {name}. Selesaikan materi ini dan berikan istirahat terbaik untuk otakmu.",
-            "Kerja keras di keheningan malam akan membuahkan hasil manis di masa depan, {name}."
+            "Waktu sudah larut, {name}. Selesaikan bagian ini lalu beristirahatlah dengan cukup.",
+            "Jaga kesehatanmu, {name}. Cukup tuntaskan satu poin penting sebelum tidur.",
+            "Istirahat yang cukup membantu daya ingat bekerja lebih baik esok hari, {name}.",
+            "Tutup catatan setelah menyelesaikan poin ini dan lanjutkan kembali besok, {name}.",
+            "Jaga keseimbangan waktu belajar dan istirahat malammu, {name}."
         )
 
         fun getRandomGreetingTemplate(period: TimePeriod): String {

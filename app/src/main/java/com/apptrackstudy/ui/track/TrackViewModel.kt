@@ -1,12 +1,13 @@
 package com.apptrackstudy.ui.track
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.apptrackstudy.domain.model.StudyTask
-import com.apptrackstudy.domain.model.Subject
-import com.apptrackstudy.domain.model.SubjectProgress
 import com.apptrackstudy.domain.model.SubTopic
 import com.apptrackstudy.domain.model.SubTopicProgress
+import com.apptrackstudy.domain.model.Subject
+import com.apptrackstudy.domain.model.SubjectProgress
 import com.apptrackstudy.domain.repository.StudyRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -59,10 +60,96 @@ sealed interface DeletedItem {
     data class TaskItem(val data: StudyTask) : DeletedItem
 }
 
+/**
+ * Item datar (flattened) untuk LazyColumn di Peta Belajar agar sub-materi dan task
+ * divirtualisasi sepenuhnya tanpa nested Column + AnimatedVisibility.
+ */
+@Immutable
+sealed interface TrackListItem {
+    val key: String
+    val contentType: String
+
+    @Immutable
+    data class SubjectHeader(
+        val subjectProgress: SubjectProgress,
+        val isExpanded: Boolean
+    ) : TrackListItem {
+        override val key: String = "subject_${subjectProgress.subject.id}"
+        override val contentType: String = "subject_header"
+    }
+
+    @Immutable
+    data class SubjectEmptyNotice(
+        val subjectId: Long,
+        val colorIndex: Int
+    ) : TrackListItem {
+        override val key: String = "subject_empty_$subjectId"
+        override val contentType: String = "subject_empty"
+    }
+
+    @Immutable
+    data class SubTopicHeader(
+        val subTopicProgress: SubTopicProgress,
+        val colorIndex: Int,
+        val isExpanded: Boolean,
+        val isFirst: Boolean
+    ) : TrackListItem {
+        override val key: String = "subtopic_${subTopicProgress.subTopic.id}"
+        override val contentType: String = "subtopic_header"
+    }
+
+    @Immutable
+    data class SubTopicProgressHeader(
+        val subTopicProgress: SubTopicProgress,
+        val colorIndex: Int
+    ) : TrackListItem {
+        override val key: String = "subtopic_progress_${subTopicProgress.subTopic.id}"
+        override val contentType: String = "subtopic_progress"
+    }
+
+    @Immutable
+    data class TaskRow(
+        val task: StudyTask,
+        val colorIndex: Int
+    ) : TrackListItem {
+        override val key: String = "task_${task.id}"
+        override val contentType: String = "task_row"
+    }
+
+    @Immutable
+    data class SubTopicEmptyNotice(
+        val subTopicId: Long,
+        val colorIndex: Int
+    ) : TrackListItem {
+        override val key: String = "subtopic_empty_$subTopicId"
+        override val contentType: String = "subtopic_empty"
+    }
+
+    @Immutable
+    data class SubTopicFooter(
+        val subTopicId: Long,
+        val subTopicTitle: String,
+        val colorIndex: Int
+    ) : TrackListItem {
+        override val key: String = "subtopic_footer_$subTopicId"
+        override val contentType: String = "subtopic_footer"
+    }
+
+    @Immutable
+    data class SubjectFooter(
+        val subjectId: Long,
+        val subjectTitle: String,
+        val colorIndex: Int
+    ) : TrackListItem {
+        override val key: String = "subject_footer_$subjectId"
+        override val contentType: String = "subject_footer"
+    }
+}
+
+@Immutable
 data class TrackUiState(
-    val subjects: List<SubjectProgress> = emptyList(),
-    val expandedSubjectIds: Set<Long> = emptySet(),
-    val expandedSubTopicIds: Set<Long> = emptySet(),
+    val hasSubjects: Boolean = false,
+    val items: List<TrackListItem> = emptyList(),
     val activeDialog: TrackDialogState? = null,
     val celebrationSubject: Subject? = null,
     val isLoading: Boolean = false
@@ -106,9 +193,8 @@ class TrackViewModel @Inject constructor(
         _celebrationSubject
     ) { subjects, expSubjects, expSubTopics, dialog, celebration ->
         TrackUiState(
-            subjects = subjects,
-            expandedSubjectIds = expSubjects,
-            expandedSubTopicIds = expSubTopics,
+            hasSubjects = subjects.isNotEmpty(),
+            items = buildFlatTrackItems(subjects, expSubjects, expSubTopics),
             activeDialog = dialog,
             celebrationSubject = celebration,
             isLoading = false
@@ -118,6 +204,97 @@ class TrackViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = TrackUiState(isLoading = true)
     )
+
+    private fun buildFlatTrackItems(
+        subjects: List<SubjectProgress>,
+        expandedSubjectIds: Set<Long>,
+        expandedSubTopicIds: Set<Long>
+    ): List<TrackListItem> {
+        if (subjects.isEmpty()) return emptyList()
+
+        val result = ArrayList<TrackListItem>(subjects.size * 4)
+        for (subjectProgress in subjects) {
+            val subject = subjectProgress.subject
+            val isSubjectExpanded = expandedSubjectIds.contains(subject.id)
+
+            result.add(
+                TrackListItem.SubjectHeader(
+                    subjectProgress = subjectProgress,
+                    isExpanded = isSubjectExpanded
+                )
+            )
+
+            if (!isSubjectExpanded) continue
+
+            val subTopics = subjectProgress.subTopics
+            if (subTopics.isEmpty()) {
+                result.add(
+                    TrackListItem.SubjectEmptyNotice(
+                        subjectId = subject.id,
+                        colorIndex = subject.colorIndex
+                    )
+                )
+            } else {
+                subTopics.forEachIndexed { index, subTopicProgress ->
+                    val subTopic = subTopicProgress.subTopic
+                    val isSubExpanded = expandedSubTopicIds.contains(subTopic.id)
+
+                    result.add(
+                        TrackListItem.SubTopicHeader(
+                            subTopicProgress = subTopicProgress,
+                            colorIndex = subject.colorIndex,
+                            isExpanded = isSubExpanded,
+                            isFirst = index == 0
+                        )
+                    )
+
+                    if (isSubExpanded) {
+                        val tasks = subTopicProgress.tasks
+                        if (tasks.isNotEmpty()) {
+                            result.add(
+                                TrackListItem.SubTopicProgressHeader(
+                                    subTopicProgress = subTopicProgress,
+                                    colorIndex = subject.colorIndex
+                                )
+                            )
+                            for (task in tasks) {
+                                result.add(
+                                    TrackListItem.TaskRow(
+                                        task = task,
+                                        colorIndex = subject.colorIndex
+                                    )
+                                )
+                            }
+                        } else {
+                            result.add(
+                                TrackListItem.SubTopicEmptyNotice(
+                                    subTopicId = subTopic.id,
+                                    colorIndex = subject.colorIndex
+                                )
+                            )
+                        }
+
+                        result.add(
+                            TrackListItem.SubTopicFooter(
+                                subTopicId = subTopic.id,
+                                subTopicTitle = subTopic.title,
+                                colorIndex = subject.colorIndex
+                            )
+                        )
+                    }
+                }
+            }
+
+            result.add(
+                TrackListItem.SubjectFooter(
+                    subjectId = subject.id,
+                    subjectTitle = subject.title,
+                    colorIndex = subject.colorIndex
+                )
+            )
+        }
+        return result
+    }
 
     fun dismissCelebration() {
         _celebrationSubject.value = null
@@ -192,7 +369,6 @@ class TrackViewModel @Inject constructor(
                     targetDate = targetDate
                 )
                 val newId = repository.insertSubject(newSubject)
-                // Otomatis buka kartu Subject yang baru dibuat
                 _expandedSubjectIds.value = _expandedSubjectIds.value + newId
             } else {
                 val existing = Subject(
@@ -234,7 +410,6 @@ class TrackViewModel @Inject constructor(
                     title = title.trim()
                 )
                 val newId = repository.insertSubTopic(newSubTopic)
-                // Otomatis buka subtopic baru dan pastikan subject induknya terbuka
                 _expandedSubjectIds.value = _expandedSubjectIds.value + subjectId
                 _expandedSubTopicIds.value = _expandedSubTopicIds.value + newId
             } else {

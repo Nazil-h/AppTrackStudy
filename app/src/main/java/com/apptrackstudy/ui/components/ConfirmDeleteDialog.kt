@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 
 /**
- * Dialog konfirmasi hapus untuk item Subject, SubTopic, atau Task.
+ * Dialog konfirmasi hapus untuk item Subject, SubTopic, Task, atau reset data.
  */
 @Composable
 fun ConfirmDeleteDialog(
@@ -34,7 +34,7 @@ fun ConfirmDeleteDialog(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Medium
             )
         },
         text = {
@@ -53,7 +53,7 @@ fun ConfirmDeleteDialog(
             ) {
                 Text(
                     text = "Hapus",
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                 )
             }
         },

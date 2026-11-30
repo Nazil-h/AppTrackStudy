@@ -21,7 +21,8 @@ import androidx.room.PrimaryKey
         )
     ],
     indices = [
-        Index(value = ["subTopicId"])
+        Index(value = ["subTopicId"]),
+        Index(value = ["isDone", "doneAt"])
     ]
 )
 data class TaskEntity(

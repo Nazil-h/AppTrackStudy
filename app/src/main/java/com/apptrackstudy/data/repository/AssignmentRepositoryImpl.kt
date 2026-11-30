@@ -8,7 +8,9 @@ import com.apptrackstudy.domain.model.Assignment
 import com.apptrackstudy.domain.repository.AssignmentRepository
 import com.apptrackstudy.service.AssignmentAlarmScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,11 +22,15 @@ class AssignmentRepositoryImpl @Inject constructor(
 ) : AssignmentRepository {
 
     override fun getAllAssignments(): Flow<List<Assignment>> {
-        return assignmentDao.getAllAssignments().map { list -> list.map { it.toDomain() } }
+        return assignmentDao.getAllAssignments()
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(Dispatchers.Default)
     }
 
     override fun getUpcomingAssignments(limit: Int): Flow<List<Assignment>> {
-        return assignmentDao.getUpcomingPendingAssignments(limit).map { list -> list.map { it.toDomain() } }
+        return assignmentDao.getUpcomingPendingAssignments(limit)
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(Dispatchers.Default)
     }
 
     override fun getCompletedOnTimeCount(): Flow<Int> {

@@ -1,6 +1,5 @@
 package com.apptrackstudy.ui.assignment
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,15 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,7 +24,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,22 +32,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.apptrackstudy.domain.model.AssignmentGroup
 import com.apptrackstudy.ui.assignment.components.AddEditAssignmentSheet
 import com.apptrackstudy.ui.assignment.components.AssignmentItemView
 import com.apptrackstudy.ui.components.EmptyStateView
 import com.apptrackstudy.ui.components.JejakIlmuTopAppBar
+import com.apptrackstudy.ui.components.ShimmerCardList
+import com.apptrackstudy.ui.theme.InnerCardShape
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.StudyTokens
+import com.apptrackstudy.ui.theme.tabular
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * Tab 3 (Baru): Tugas Kuliah (Assignment Tracking)
- * Menampilkan daftar tugas dengan deadline terdekat, pengelompokan waktu,
- * indikator tenggat waktu, dan pengingat berkala.
+ * Tab 3: Tugas Kuliah
  */
 @Composable
 fun AssignmentScreen(
@@ -89,30 +86,39 @@ fun AssignmentScreen(
 
     Scaffold(
         topBar = {
-            JejakIlmuTopAppBar(
-                title = "Tugas Kuliah",
-                actions = {
-                    FloatingActionButton(
-                        onClick = { viewModel.openAddSheet() },
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(40.dp),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        shape = CircleShape
-                    ) {
+            JejakIlmuTopAppBar(title = "Tugas Kuliah")
+        },
+        floatingActionButton = {
+            if (!uiState.isLoading && uiState.totalCount > 0) {
+                ExtendedFloatingActionButton(
+                    onClick = { viewModel.openAddSheet() },
+                    icon = {
                         Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Tambah Tugas",
-                            modifier = Modifier.size(20.dp)
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(StudyTokens.IconSize)
                         )
-                    }
-                }
-            )
+                    },
+                    text = {
+                        Text(
+                            text = "Tugas",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = InnerCardShape,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 2.dp,
+                        pressedElevation = 0.dp
+                    )
+                )
+            }
         },
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
         },
+        containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
         Box(
@@ -122,35 +128,42 @@ fun AssignmentScreen(
         ) {
             when {
                 uiState.isLoading -> {
-                    com.apptrackstudy.ui.components.ShimmerCardList(
+                    ShimmerCardList(
                         count = 3,
-                        modifier = Modifier.padding(16.dp)
+                        modifier = Modifier.padding(StudyTokens.Space16)
                     )
                 }
                 uiState.totalCount == 0 -> {
                     EmptyStateView(
-                        title = "Belum Ada Tugas Kuliah",
-                        description = "Catat tugas, laporan praktikum, atau kuis agar kamu tidak terlewat deadline penting!",
-                        actionButtonText = "Tambah Tugas Pertama",
+                        title = "Belum ada tugas kuliah",
+                        description = "Catat tugas, laporan praktikum, atau kuis agar tenggat waktumu tetap terpantau.",
+                        icon = Icons.AutoMirrored.Outlined.Assignment,
+                        actionButtonText = "Tambah tugas",
                         onActionClick = { viewModel.openAddSheet() },
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
                 else -> {
+                    val currentTimeMillis = remember(uiState.groupedAssignments) {
+                        System.currentTimeMillis()
+                    }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        contentPadding = PaddingValues(StudyTokens.Space16),
+                        verticalArrangement = Arrangement.spacedBy(StudyTokens.Space8)
                     ) {
-                        // Iterasi per grup (Terlambat, Hari ini, Minggu ini, Nanti, Selesai)
                         uiState.groupedAssignments.forEach { (group, assignments) ->
-                            item(key = "header_${group.name}") {
-                                GroupHeader(group = group, count = assignments.size)
+                            item(key = "header_${group.name}", contentType = "group_header") {
+                                GroupHeader(
+                                    group = group,
+                                    count = assignments.size
+                                )
                             }
 
                             items(
                                 items = assignments,
-                                key = { it.id }
+                                key = { it.id },
+                                contentType = { "assignment_item" }
                             ) { assignment ->
                                 AssignmentItemView(
                                     assignment = assignment,
@@ -158,24 +171,24 @@ fun AssignmentScreen(
                                         viewModel.toggleAssignmentDone(assignment, isChecked)
                                     },
                                     onEditClick = { viewModel.openEditSheet(assignment) },
-                                    onDeleteClick = { viewModel.deleteAssignment(assignment) }
+                                    onDeleteClick = { viewModel.deleteAssignment(assignment) },
+                                    currentTimeMillis = currentTimeMillis
                                 )
                             }
 
-                            item(key = "spacer_${group.name}") {
-                                Spacer(modifier = Modifier.height(6.dp))
+                            item(key = "spacer_${group.name}", contentType = "group_spacer") {
+                                Spacer(modifier = Modifier.height(StudyTokens.Space8))
                             }
                         }
 
-                        item {
-                            Spacer(modifier = Modifier.height(48.dp))
+                        item(contentType = "bottom_spacer") {
+                            Spacer(modifier = Modifier.height(72.dp))
                         }
                     }
                 }
             }
         }
 
-        // Bottom Sheet Tambah / Edit Tugas
         if (showAddEditSheet) {
             AddEditAssignmentSheet(
                 assignment = editingAssignment,
@@ -194,61 +207,33 @@ private fun GroupHeader(
     count: Int,
     modifier: Modifier = Modifier
 ) {
-    val (headerColor, badgeBgColor, badgeTextColor) = when (group) {
-        AssignmentGroup.OVERDUE -> Triple(
-            MaterialTheme.colorScheme.error,
-            MaterialTheme.colorScheme.error.copy(alpha = 0.15f),
-            MaterialTheme.colorScheme.error
-        )
-        AssignmentGroup.TODAY -> Triple(
-            Color(0xFFD97706),
-            Color(0xFFFEF3C7),
-            Color(0xFFB45309)
-        )
-        AssignmentGroup.THIS_WEEK -> Triple(
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-            MaterialTheme.colorScheme.primary
-        )
-        AssignmentGroup.LATER -> Triple(
-            MaterialTheme.colorScheme.onSurfaceVariant,
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        AssignmentGroup.DONE -> Triple(
-            Color(0xFF059669),
-            Color(0xFFD1FAE5),
-            Color(0xFF047857)
-        )
+    val studyColors = LocalStudyColors.current
+    val headerColor = when (group) {
+        AssignmentGroup.OVERDUE -> studyColors.negative
+        AssignmentGroup.TODAY -> studyColors.warning
+        AssignmentGroup.THIS_WEEK -> MaterialTheme.colorScheme.primary
+        AssignmentGroup.LATER -> MaterialTheme.colorScheme.onBackground
+        AssignmentGroup.DONE -> studyColors.positive
     }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 10.dp, bottom = 4.dp),
+            .padding(top = StudyTokens.Space8, bottom = StudyTokens.Space4),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = group.displayName,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             color = headerColor
         )
 
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Surface(
-            shape = com.apptrackstudy.ui.theme.PillShape,
-            color = badgeBgColor
-        ) {
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = badgeTextColor,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
-                fontSize = 11.sp
-            )
-        }
+        Text(
+            text = "$count tugas",
+            style = MaterialTheme.typography.labelMedium.tabular(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

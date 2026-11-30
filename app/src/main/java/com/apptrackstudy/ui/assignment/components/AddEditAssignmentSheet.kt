@@ -1,5 +1,6 @@
 package com.apptrackstudy.ui.assignment.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,13 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -36,18 +36,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apptrackstudy.domain.model.Assignment
 import com.apptrackstudy.ui.profile.components.ReminderTimePickerDialog
+import com.apptrackstudy.ui.theme.ControlShape
+import com.apptrackstudy.ui.theme.InnerCardShape
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.SheetTopShape
+import com.apptrackstudy.ui.theme.StudyTokens
+import com.apptrackstudy.ui.theme.tabular
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /**
- * Bottom Sheet Material 3 untuk menambah atau mengedit tugas kuliah.
- * Dilengkapi input judul tugas, DatePicker M3, dan TimePicker M3.
+ * Bottom Sheet untuk menambah atau mengedit tugas kuliah.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,11 +63,11 @@ fun AddEditAssignmentSheet(
     onSave: (title: String, deadlineMillis: Long) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val studyColors = LocalStudyColors.current
 
     var title by remember { mutableStateOf(assignment?.title.orEmpty()) }
     var titleError by remember { mutableStateOf(false) }
 
-    // Inisialisasi kalender batas waktu (default: besok jam 23:59 jika tambah baru)
     val initialCalendar = remember(assignment) {
         Calendar.getInstance().apply {
             if (assignment != null) {
@@ -80,28 +86,29 @@ fun AddEditAssignmentSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
-    val dateFormat = remember { SimpleDateFormat("EEEE, d MMMM yyyy", Locale("id", "ID")) }
+    val dateFormat = remember { SimpleDateFormat("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID")) }
     val timeFormat = remember { SimpleDateFormat("HH:mm 'WIB'", Locale.getDefault()) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = SheetTopShape,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
+                .padding(horizontal = StudyTokens.Space24)
+                .padding(bottom = StudyTokens.Space32)
         ) {
             Text(
-                text = if (assignment == null) "Tambah Tugas Baru" else "Edit Tugas Kuliah",
+                text = if (assignment == null) "Tambah tugas baru" else "Edit tugas kuliah",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(StudyTokens.Space16))
 
             OutlinedTextField(
                 value = title,
@@ -109,8 +116,8 @@ fun AddEditAssignmentSheet(
                     title = it
                     if (titleError && it.isNotBlank()) titleError = false
                 },
-                label = { Text("Nama / Judul Tugas") },
-                placeholder = { Text("Misal: Makalah Metodologi Penelitian") },
+                label = { Text("Nama tugas") },
+                placeholder = { Text("Makalah Metodologi Penelitian") },
                 isError = titleError,
                 supportingText = {
                     if (titleError) {
@@ -119,43 +126,41 @@ fun AddEditAssignmentSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp)
+                shape = InnerCardShape
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(StudyTokens.Space16))
 
             Text(
-                text = "Tenggat Waktu (Deadline)",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                text = "Tenggat waktu",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(StudyTokens.Space8))
 
-            // Pemilih Tanggal
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(InnerCardShape)
                     .clickable { showDatePicker = true },
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
+                shape = InnerCardShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(StudyTokens.Space16),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CalendarToday,
+                        imageVector = Icons.Outlined.CalendarToday,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(StudyTokens.IconSize)
                     )
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(StudyTokens.Space12))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Tanggal",
@@ -164,7 +169,7 @@ fun AddEditAssignmentSheet(
                         )
                         Text(
                             text = dateFormat.format(Date(selectedDeadlineMillis)),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.tabular(),
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -172,31 +177,30 @@ fun AddEditAssignmentSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(StudyTokens.Space8))
 
-            // Pemilih Jam
-            Card(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(InnerCardShape)
                     .clickable { showTimePicker = true },
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
+                shape = InnerCardShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(StudyTokens.Space16),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.AccessTime,
+                        imageVector = Icons.Outlined.AccessTime,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(StudyTokens.IconSize)
                     )
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(StudyTokens.Space12))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Jam",
@@ -205,7 +209,7 @@ fun AddEditAssignmentSheet(
                         )
                         Text(
                             text = timeFormat.format(Date(selectedDeadlineMillis)),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.tabular(),
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -213,7 +217,7 @@ fun AddEditAssignmentSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(StudyTokens.Space24))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -222,7 +226,7 @@ fun AddEditAssignmentSheet(
                 TextButton(onClick = onDismiss) {
                     Text("Batal")
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(StudyTokens.Space8))
                 Button(
                     onClick = {
                         if (title.isBlank()) {
@@ -231,15 +235,15 @@ fun AddEditAssignmentSheet(
                             onSave(title.trim(), selectedDeadlineMillis)
                         }
                     },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = ControlShape,
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
-                    Text(if (assignment == null) "Tambah Tugas" else "Simpan Perubahan")
+                    Text(if (assignment == null) "Tambah tugas" else "Simpan")
                 }
             }
         }
     }
 
-    // Dialog Pemilih Tanggal (Material 3 DatePicker)
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = selectedDeadlineMillis
@@ -274,7 +278,6 @@ fun AddEditAssignmentSheet(
         }
     }
 
-    // Dialog Pemilih Jam (Material 3 TimePicker)
     if (showTimePicker) {
         val currentCal = remember(selectedDeadlineMillis) {
             Calendar.getInstance().apply { timeInMillis = selectedDeadlineMillis }

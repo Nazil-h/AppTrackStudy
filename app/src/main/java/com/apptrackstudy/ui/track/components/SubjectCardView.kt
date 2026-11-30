@@ -1,38 +1,29 @@
 package com.apptrackstudy.ui.track.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -51,192 +42,206 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.apptrackstudy.domain.model.StudyTask
 import com.apptrackstudy.domain.model.SubjectProgress
-import com.apptrackstudy.domain.model.SubTopic
-import com.apptrackstudy.domain.model.SubTopicProgress
 import com.apptrackstudy.ui.components.ProgressBarWithPercentage
-import com.apptrackstudy.ui.theme.PillShape
+import com.apptrackstudy.ui.components.SlicePosition
+import com.apptrackstudy.ui.components.cardSliceShell
+import com.apptrackstudy.ui.theme.ControlShape
+import com.apptrackstudy.ui.theme.InnerCardShape
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.StudyTokens
 import com.apptrackstudy.ui.theme.getSubjectColor
-import java.text.SimpleDateFormat
-import java.util.Date
+import com.apptrackstudy.ui.theme.subjectIconForKey
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private val SubjectTargetDateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.forLanguageTag("id-ID"))
+
 /**
- * Kartu Utama Subject (Mata Kuliah) dengan strip warna aksen di sisi kiri.
- * Dilengkapi animasi expand/collapse halus, rotasi panah 180°, dan tombol pill.
+ * Shell luar bersama untuk semua segmen kartu Subject di dalam LazyColumn ter-flatten.
+ */
+@Composable
+internal fun SubjectSliceShell(
+    position: SlicePosition,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val studyColors = LocalStudyColors.current
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .cardSliceShell(
+                position = position,
+                backgroundColor = MaterialTheme.colorScheme.surface,
+                borderColor = studyColors.hairline,
+                cornerRadius = 16.dp,
+                leftAccentColor = accentColor,
+                leftAccentWidth = StudyTokens.IndexStripWidth
+            )
+            .padding(start = StudyTokens.IndexStripWidth),
+        content = content
+    )
+}
+
+/**
+ * Segmen header Subject (Mata Kuliah) — tampil sebagai kartu utuh saat tertutup
+ * atau bagian atas kartu bersambung saat terbuka.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SubjectCardView(
+fun SubjectHeaderSlice(
     subjectProgress: SubjectProgress,
     isExpanded: Boolean,
-    expandedSubTopicIds: Set<Long>,
     onToggleExpand: () -> Unit,
-    onToggleSubTopicExpand: (subTopicId: Long) -> Unit,
     onAddSubTopicClick: () -> Unit,
     onEditSubjectClick: () -> Unit,
     onDeleteSubjectClick: () -> Unit,
-    onAddTaskClick: (subTopicId: Long, subTopicTitle: String) -> Unit,
-    onEditSubTopicClick: (SubTopic) -> Unit,
-    onDeleteSubTopicClick: (SubTopicProgress) -> Unit,
-    onToggleTaskDone: (taskId: Long, isDone: Boolean) -> Unit,
-    onEditTaskClick: (StudyTask) -> Unit,
-    onDeleteTaskClick: (StudyTask) -> Unit,
-    onStartTaskTimerClick: (StudyTask) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val subject = subjectProgress.subject
     val accentColor = getSubjectColor(subject.colorIndex)
+    val studyColors = LocalStudyColors.current
     var showMenu by remember { mutableStateOf(false) }
 
     val arrowRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 280),
+        animationSpec = tween(durationMillis = StudyTokens.MotionFastMs, easing = StudyTokens.EaseOut),
         label = "arrowRotationSubject"
     )
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .padding(vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    val outerSpacingModifier = if (isExpanded) {
+        modifier
+    } else {
+        modifier.padding(bottom = StudyTokens.Space12)
+    }
+
+    SubjectSliceShell(
+        position = if (isExpanded) SlicePosition.TOP else SlicePosition.SINGLE,
+        accentColor = accentColor,
+        modifier = outerSpacingModifier
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-        ) {
-            // Strip Warna Aksen Sisi Kiri
-            Box(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
-                    .width(6.dp)
-                    .fillMaxHeight()
-                    .background(accentColor)
-            )
-
-            // Konten Kartu
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Header Bar Subject
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .combinedClickable(
-                            onClick = onToggleExpand,
-                            onLongClick = { showMenu = true }
-                        )
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Lingkaran Emoji Pastel
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .background(accentColor.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = subject.emoji,
-                            fontSize = 24.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    // Judul Mata Kuliah & Info Target
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = subject.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        // Target tanggal jika ada
-                        if (subject.targetDate != null) {
-                            val formattedDate = remember(subject.targetDate) {
-                                val sdf = SimpleDateFormat("dd MMM yyyy", Locale.forLanguageTag("id-ID"))
-                                sdf.format(Date(subject.targetDate))
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(top = 2.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CalendarToday,
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Target: $formattedDate",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-                    }
-
-                    // Tombol Panah Expand/Collapse (Animasi Rotasi)
-                    IconButton(
+                    .fillMaxWidth()
+                    .combinedClickable(
                         onClick = onToggleExpand,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ExpandMore,
-                            contentDescription = if (isExpanded) "Tutup mata kuliah" else "Buka mata kuliah",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .rotate(arrowRotation)
-                        )
-                    }
+                        onLongClick = { showMenu = true }
+                    )
+                    .padding(
+                        start = StudyTokens.Space16,
+                        end = StudyTokens.Space8,
+                        top = StudyTokens.Space16,
+                        bottom = StudyTokens.Space12
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(StudyTokens.IconBoxSize)
+                        .clip(ControlShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = subjectIconForKey(subject.emoji),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(StudyTokens.IconSize)
+                    )
+                }
 
-                    // Menu Opsi Titik Tiga
-                    Box {
-                        IconButton(
-                            onClick = { showMenu = true },
-                            modifier = Modifier.size(40.dp)
+                Spacer(modifier = Modifier.width(StudyTokens.Space12))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = subject.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    if (subject.targetDate != null) {
+                        val formattedDate = remember(subject.targetDate) {
+                            Instant.ofEpochMilli(subject.targetDate)
+                                .atZone(ZoneId.systemDefault())
+                                .format(SubjectTargetDateFormatter)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = StudyTokens.Space4)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = "Menu opsi",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
+                                imageVector = Icons.Outlined.CalendarToday,
+                                contentDescription = null,
+                                tint = studyColors.mutedText,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(modifier = Modifier.width(StudyTokens.Space4))
+                            Text(
+                                text = "Target: $formattedDate",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                }
 
+                IconButton(
+                    onClick = onToggleExpand,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ExpandMore,
+                        contentDescription = if (isExpanded) "Tutup mata kuliah" else "Buka mata kuliah",
+                        tint = studyColors.mutedText,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .rotate(arrowRotation)
+                    )
+                }
+
+                Box {
+                    IconButton(
+                        onClick = { showMenu = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MoreVert,
+                            contentDescription = "Menu opsi",
+                            tint = studyColors.mutedText,
+                            modifier = Modifier.size(StudyTokens.IconSize)
+                        )
+                    }
+
+                    if (showMenu) {
                         DropdownMenu(
-                            expanded = showMenu,
+                            expanded = true,
                             onDismissRequest = { showMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Tambah Sub-materi") },
+                                text = { Text("Tambah sub-materi") },
                                 onClick = {
                                     showMenu = false
                                     onAddSubTopicClick()
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.Add,
+                                        imageVector = Icons.Outlined.Add,
                                         contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(StudyTokens.IconSize)
                                     )
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Edit Mata Kuliah") },
+                                text = { Text("Edit mata kuliah") },
                                 onClick = {
                                     showMenu = false
                                     onEditSubjectClick()
@@ -245,12 +250,12 @@ fun SubjectCardView(
                                     Icon(
                                         imageVector = Icons.Outlined.Edit,
                                         contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(StudyTokens.IconSize)
                                     )
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Hapus Mata Kuliah", color = MaterialTheme.colorScheme.error) },
+                                text = { Text("Hapus mata kuliah", color = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     showMenu = false
                                     onDeleteSubjectClick()
@@ -260,108 +265,117 @@ fun SubjectCardView(
                                         imageVector = Icons.Outlined.Delete,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(StudyTokens.IconSize)
                                     )
                                 }
                             )
                         }
                     }
                 }
-
-                // Progress Bar Subject Melengkung
-                ProgressBarWithPercentage(
-                    progressPercentage = subjectProgress.progressPercentage,
-                    completedTasks = subjectProgress.completedTasksCount,
-                    totalTasks = subjectProgress.totalTasksCount,
-                    accentColor = accentColor,
-                    trackHeight = 7.dp,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Konten SubTopics (Sub-materi) yang dapat di-expand
-                AnimatedVisibility(
-                    visible = isExpanded,
-                    enter = expandVertically(animationSpec = tween(280)) + fadeIn(animationSpec = tween(280)),
-                    exit = shrinkVertically(animationSpec = tween(240)) + fadeOut(animationSpec = tween(240))
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.padding(bottom = 10.dp)
-                        )
-
-                        if (subjectProgress.subTopics.isNotEmpty()) {
-                            subjectProgress.subTopics.forEach { subTopicProgress ->
-                                val isSubExpanded = expandedSubTopicIds.contains(subTopicProgress.subTopic.id)
-                                SubTopicItemView(
-                                    subTopicProgress = subTopicProgress,
-                                    isExpanded = isSubExpanded,
-                                    accentColor = accentColor,
-                                    onToggleExpand = { onToggleSubTopicExpand(subTopicProgress.subTopic.id) },
-                                    onAddTaskClick = {
-                                        onAddTaskClick(subTopicProgress.subTopic.id, subTopicProgress.subTopic.title)
-                                    },
-                                    onEditSubTopicClick = { onEditSubTopicClick(subTopicProgress.subTopic) },
-                                    onDeleteSubTopicClick = { onDeleteSubTopicClick(subTopicProgress) },
-                                    onToggleTaskDone = onToggleTaskDone,
-                                    onEditTaskClick = onEditTaskClick,
-                                    onDeleteTaskClick = onDeleteTaskClick,
-                                    onStartTaskTimerClick = onStartTaskTimerClick
-                                )
-                            }
-                        } else {
-                            // Empty state jika mata kuliah belum punya sub-materi
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                            ) {
-                                Text(
-                                    text = "Mata kuliah ini belum memiliki sub-materi. Tekan tombol di bawah untuk membuat sub-materi pertama.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(14.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Tombol Tambah Sub-materi berbentuk Pill
-                        OutlinedButton(
-                            onClick = onAddSubTopicClick,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp),
-                            shape = PillShape,
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = accentColor
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Tambah Sub-materi",
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                }
             }
+
+            ProgressBarWithPercentage(
+                progressPercentage = subjectProgress.progressPercentage,
+                completedTasks = subjectProgress.completedTasksCount,
+                totalTasks = subjectProgress.totalTasksCount,
+                accentColor = accentColor,
+                trackHeight = 4.dp,
+                modifier = Modifier.padding(
+                    start = StudyTokens.Space16,
+                    end = StudyTokens.Space16,
+                    bottom = StudyTokens.Space16
+                )
+            )
+
+            if (isExpanded) {
+                HorizontalDivider(
+                    color = studyColors.hairline,
+                    thickness = StudyTokens.HairlineThickness,
+                    modifier = Modifier.padding(horizontal = StudyTokens.Space12)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Pemberitahuan kosong saat Subject dibuka dan belum memiliki sub-materi.
+ */
+@Composable
+fun SubjectEmptyNoticeSlice(
+    colorIndex: Int,
+    modifier: Modifier = Modifier
+) {
+    val studyColors = LocalStudyColors.current
+    val accentColor = getSubjectColor(colorIndex)
+
+    SubjectSliceShell(
+        position = SlicePosition.MIDDLE,
+        accentColor = accentColor,
+        modifier = modifier
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = StudyTokens.Space12, vertical = StudyTokens.Space8),
+            shape = InnerCardShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline)
+        ) {
+            Text(
+                text = "Belum ada sub-materi. Tambahkan sub-materi pertama di bawah.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(StudyTokens.Space12)
+            )
+        }
+    }
+}
+
+/**
+ * Footer Subject berisi tombol tambah sub-materi dan penutup bingkai kartu bagian bawah.
+ */
+@Composable
+fun SubjectFooterSlice(
+    colorIndex: Int,
+    onAddSubTopicClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val studyColors = LocalStudyColors.current
+    val accentColor = getSubjectColor(colorIndex)
+
+    SubjectSliceShell(
+        position = SlicePosition.BOTTOM,
+        accentColor = accentColor,
+        modifier = modifier.padding(bottom = StudyTokens.Space12)
+    ) {
+        OutlinedButton(
+            onClick = onAddSubTopicClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = StudyTokens.Space12,
+                    end = StudyTokens.Space12,
+                    top = StudyTokens.Space4,
+                    bottom = StudyTokens.Space12
+                )
+                .height(40.dp),
+            shape = ControlShape,
+            border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurface
+            )
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(StudyTokens.Space8))
+            Text(
+                text = "Tambah sub-materi",
+                style = MaterialTheme.typography.labelLarge
+            )
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.apptrackstudy.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -27,11 +26,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.apptrackstudy.ui.theme.AppTrackStudyTheme
-import com.apptrackstudy.ui.theme.PillShape
+import com.apptrackstudy.ui.theme.ProgressTrackShape
+import com.apptrackstudy.ui.theme.StudyTokens
+import com.apptrackstudy.ui.theme.tabular
 
 /**
- * Komponen progress bar animasi dengan persentase dan label jumlah task.
- * Menggunakan sudut pill melengkung penuh dan animasi pengisian yang halus.
+ * Komponen progress bar animasi dengan persentase dan label jumlah materi (tabular numerals).
  */
 @Composable
 fun ProgressBarWithPercentage(
@@ -40,14 +40,13 @@ fun ProgressBarWithPercentage(
     totalTasks: Int,
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
-    trackHeight: Dp = 8.dp,
+    trackHeight: Dp = 4.dp,
     showCountText: Boolean = true
 ) {
-    // Normalisasi progress 0.0f sampai 1.0f
     val targetProgress = (progressPercentage / 100f).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = StudyTokens.MotionSlowMs, easing = StudyTokens.EaseOut),
         label = "progressAnimation"
     )
 
@@ -59,8 +58,8 @@ fun ProgressBarWithPercentage(
         ) {
             if (showCountText) {
                 Text(
-                    text = if (totalTasks > 0) "$completedTasks dari $totalTasks materi selesai" else "Belum ada materi",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = if (totalTasks > 0) "$completedTasks/$totalTasks materi selesai" else "Belum ada materi",
+                    style = MaterialTheme.typography.bodySmall.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
@@ -69,22 +68,22 @@ fun ProgressBarWithPercentage(
 
             Text(
                 text = "${progressPercentage.toInt()}%",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = accentColor
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(StudyTokens.Space8))
 
         LinearProgressIndicator(
             progress = { animatedProgress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(trackHeight)
-                .clip(PillShape),
+                .clip(ProgressTrackShape),
             color = accentColor,
-            trackColor = accentColor.copy(alpha = 0.16f),
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
             strokeCap = StrokeCap.Round
         )
     }

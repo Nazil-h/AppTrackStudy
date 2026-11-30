@@ -3,8 +3,6 @@ package com.apptrackstudy.ui.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -15,12 +13,11 @@ import com.apptrackstudy.domain.model.StudyTask
 import com.apptrackstudy.ui.assignment.AssignmentScreen
 import com.apptrackstudy.ui.home.HomeScreen
 import com.apptrackstudy.ui.profile.ProfileScreen
+import com.apptrackstudy.ui.theme.StudyTokens
 import com.apptrackstudy.ui.track.TrackScreen
 
 /**
  * NavHost utama aplikasi Jejak Ilmu.
- * Mengontrol perpindahan antar 4 tab utama (Beranda, Peta Belajar, Tugas, Profil)
- * dengan animasi transisi yang halus dan responsif.
  */
 @Composable
 fun AppNavHost(
@@ -34,16 +31,16 @@ fun AppNavHost(
         startDestination = startDestination,
         modifier = modifier,
         enterTransition = {
-            fadeIn(animationSpec = tween(220)) + slideInHorizontally(initialOffsetX = { 30 }, animationSpec = tween(220))
+            fadeIn(animationSpec = tween(StudyTokens.MotionFastMs, easing = StudyTokens.EaseOut))
         },
         exitTransition = {
-            fadeOut(animationSpec = tween(180)) + slideOutHorizontally(targetOffsetX = { -30 }, animationSpec = tween(180))
+            fadeOut(animationSpec = tween(100, easing = StudyTokens.EaseOut))
         },
         popEnterTransition = {
-            fadeIn(animationSpec = tween(220)) + slideInHorizontally(initialOffsetX = { -30 }, animationSpec = tween(220))
+            fadeIn(animationSpec = tween(StudyTokens.MotionFastMs, easing = StudyTokens.EaseOut))
         },
         popExitTransition = {
-            fadeOut(animationSpec = tween(180)) + slideOutHorizontally(targetOffsetX = { 30 }, animationSpec = tween(180))
+            fadeOut(animationSpec = tween(100, easing = StudyTokens.EaseOut))
         }
     ) {
         composable(route = Screen.Home.route) {

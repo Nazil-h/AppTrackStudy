@@ -2,6 +2,8 @@ package com.apptrackstudy.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,23 +19,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FreeBreakfast
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SelfImprovement
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Coffee
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -45,20 +47,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrackstudy.domain.model.FocusTimerData
 import com.apptrackstudy.domain.model.TimerMode
 import com.apptrackstudy.domain.model.TimerStatus
+import com.apptrackstudy.ui.theme.ControlShape
+import com.apptrackstudy.ui.theme.InnerCardShape
+import com.apptrackstudy.ui.theme.LocalStudyColors
+import com.apptrackstudy.ui.theme.SheetTopShape
+import com.apptrackstudy.ui.theme.StudyTokens
+import com.apptrackstudy.ui.theme.tabular
 
 private val WorkDurationPresets = listOf(15, 20, 25, 30, 45, 60)
 private val BreakDurationPresets = listOf(3, 5, 10, 15)
 
 /**
- * Bottom Sheet interaktif untuk Timer Fokus Pomodoro.
+ * Bottom Sheet Timer Fokus Pomodoro dengan angka tabular dan kontrol tenang.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,61 +82,54 @@ fun FocusTimerSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showSettings by remember { mutableStateOf(false) }
+    val studyColors = LocalStudyColors.current
 
     val accentColor = if (timerData.mode == TimerMode.WORK) {
         MaterialTheme.colorScheme.primary
     } else {
-        Color(0xFF0D9488) // Teal santai untuk istirahat
+        studyColors.positive
     }
 
     val animatedProgress by animateFloatAsState(
         targetValue = timerData.progress,
+        animationSpec = tween(durationMillis = StudyTokens.MotionMediumMs, easing = StudyTokens.EaseOut),
         label = "timerProgressAnimation"
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SheetTopShape,
         containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
+                .padding(horizontal = StudyTokens.Space24)
+                .padding(bottom = StudyTokens.Space32),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(accentColor.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (timerData.mode == TimerMode.WORK) {
-                                Icons.Default.SelfImprovement
-                            } else {
-                                Icons.Default.FreeBreakfast
-                            },
-                            contentDescription = null,
-                            tint = accentColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Icon(
+                        imageVector = if (timerData.mode == TimerMode.WORK) {
+                            Icons.Outlined.Timer
+                        } else {
+                            Icons.Outlined.Coffee
+                        },
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(StudyTokens.Space8))
                     Text(
                         text = timerData.mode.title,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -137,89 +138,92 @@ fun FocusTimerSheet(
                     if (timerData.status == TimerStatus.IDLE) {
                         IconButton(onClick = { showSettings = !showSettings }) {
                             Icon(
-                                imageVector = Icons.Default.Settings,
+                                imageVector = Icons.Outlined.Tune,
                                 contentDescription = "Pengaturan durasi",
-                                tint = if (showSettings) accentColor else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (showSettings) accentColor else studyColors.mutedText,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = Icons.Outlined.Close,
                             contentDescription = "Tutup",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = studyColors.mutedText,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
             }
 
-            // Label Materi Terkait jika ada
             if (!timerData.linkedTaskTitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(StudyTokens.Space12))
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = accentColor.copy(alpha = 0.12f),
+                    shape = InnerCardShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = StudyTokens.Space12, vertical = StudyTokens.Space8),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "Materi:",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = accentColor
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(StudyTokens.Space8))
                         Text(
                             text = timerData.linkedTaskTitle,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(StudyTokens.Space24))
 
-            // Timer Lingkaran Besar
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(220.dp)
+                modifier = Modifier.size(216.dp)
             ) {
-                // Background Track
                 CircularProgressIndicator(
                     progress = { 1f },
-                    modifier = Modifier.size(220.dp),
-                    color = accentColor.copy(alpha = 0.12f),
-                    strokeWidth = 10.dp
+                    modifier = Modifier.size(216.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    strokeWidth = 6.dp
                 )
 
-                // Active Progress Track
                 CircularProgressIndicator(
                     progress = { animatedProgress },
-                    modifier = Modifier.size(220.dp),
+                    modifier = Modifier.size(216.dp),
                     color = accentColor,
-                    strokeWidth = 10.dp
+                    strokeWidth = 6.dp,
+                    strokeCap = StrokeCap.Round
                 )
 
-                // Angka Countdown MM:SS
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = timerData.formattedTime,
-                        fontSize = 44.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineLarge.tabular().copy(
+                            fontSize = 44.sp,
+                            lineHeight = 48.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(StudyTokens.Space4))
                     Text(
                         text = when (timerData.status) {
-                            TimerStatus.RUNNING -> "Sedang Berjalan..."
+                            TimerStatus.RUNNING -> "Berjalan"
                             TimerStatus.PAUSED -> "Dijeda"
-                            TimerStatus.COMPLETED -> "Selesai! 🎉"
-                            TimerStatus.IDLE -> if (timerData.mode == TimerMode.WORK) "Siap Fokus" else "Waktunya Istirahat"
+                            TimerStatus.COMPLETED -> "Selesai"
+                            TimerStatus.IDLE -> if (timerData.mode == TimerMode.WORK) "Siap fokus" else "Waktunya istirahat"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -227,85 +231,102 @@ fun FocusTimerSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(StudyTokens.Space24))
 
-            // Pengaturan Durasi (Expandable saat IDLE)
             AnimatedVisibility(visible = showSettings && timerData.status == TimerStatus.IDLE) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 20.dp)
+                        .padding(bottom = StudyTokens.Space20)
                 ) {
                     Text(
-                        text = "Durasi Sesi Fokus (Menit)",
+                        text = "Durasi fokus (menit)",
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(modifier = Modifier.height(StudyTokens.Space8))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(StudyTokens.Space8)) {
                         items(WorkDurationPresets) { minutes ->
                             FilterChip(
                                 selected = timerData.workDurationMinutes == minutes,
                                 onClick = {
                                     onUpdateDurations(minutes, timerData.breakDurationMinutes)
                                 },
-                                label = { Text("${minutes}m") }
+                                shape = ControlShape,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                label = {
+                                    Text(
+                                        text = "${minutes} mnt",
+                                        style = MaterialTheme.typography.labelMedium.tabular()
+                                    )
+                                }
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(StudyTokens.Space12))
 
                     Text(
-                        text = "Durasi Istirahat (Menit)",
+                        text = "Durasi istirahat (menit)",
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(modifier = Modifier.height(StudyTokens.Space8))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(StudyTokens.Space8)) {
                         items(BreakDurationPresets) { minutes ->
                             FilterChip(
                                 selected = timerData.breakDurationMinutes == minutes,
                                 onClick = {
                                     onUpdateDurations(timerData.workDurationMinutes, minutes)
                                 },
-                                label = { Text("${minutes}m") }
+                                shape = ControlShape,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                                label = {
+                                    Text(
+                                        text = "${minutes} mnt",
+                                        style = MaterialTheme.typography.labelMedium.tabular()
+                                    )
+                                }
                             )
                         }
                     }
                 }
             }
 
-            // Tombol Kontrol Utama
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Tombol Stop / Reset
                 if (timerData.status != TimerStatus.IDLE) {
-                    IconButton(
+                    Surface(
                         onClick = onStop,
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                        modifier = Modifier.size(48.dp),
+                        shape = ControlShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Reset timer",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Refresh,
+                                contentDescription = "Reset timer",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.width(20.dp))
+                    Spacer(modifier = Modifier.width(StudyTokens.Space16))
                 }
 
-                // Tombol Mulai / Jeda / Lanjut
                 Box(
                     modifier = Modifier
-                        .size(68.dp)
+                        .size(64.dp)
                         .clip(CircleShape)
                         .background(accentColor)
                         .clickable {
@@ -322,25 +343,27 @@ fun FocusTimerSheet(
                 ) {
                     Icon(
                         imageVector = when (timerData.status) {
-                            TimerStatus.RUNNING -> Icons.Default.Pause
-                            else -> Icons.Default.PlayArrow
+                            TimerStatus.RUNNING -> Icons.Outlined.Pause
+                            else -> Icons.Outlined.PlayArrow
                         },
-                        contentDescription = "Play/Pause",
-                        tint = Color.White,
-                        modifier = Modifier.size(36.dp)
+                        contentDescription = "Mulai atau jeda",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(32.dp)
                     )
                 }
 
-                // Tombol Ganti Mode (Fokus <-> Istirahat)
                 if (timerData.status == TimerStatus.IDLE) {
-                    Spacer(modifier = Modifier.width(20.dp))
-                    FilledTonalButton(
+                    Spacer(modifier = Modifier.width(StudyTokens.Space16))
+                    OutlinedButton(
                         onClick = onSwitchMode,
-                        shape = MaterialTheme.shapes.medium
+                        shape = ControlShape,
+                        border = BorderStroke(StudyTokens.HairlineThickness, studyColors.hairline),
+                        modifier = Modifier.height(44.dp)
                     ) {
                         Text(
-                            text = if (timerData.mode == TimerMode.WORK) "Ke Istirahat" else "Ke Fokus",
-                            style = MaterialTheme.typography.labelMedium
+                            text = if (timerData.mode == TimerMode.WORK) "Mode istirahat" else "Mode fokus",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
